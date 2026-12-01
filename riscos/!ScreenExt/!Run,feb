@@ -1,4 +1,3 @@
 Obey <Obey$Dir>.!Boot
-IfThere <ScreenExt$Dir>.SoftRepeat Then BASIC -quit <ScreenExt$Dir>.SoftAgain
 WimpSlot -min 256K
 Run <ScreenExt$Dir>.ScreenExt screenext "<ScreenExt$Dir>"

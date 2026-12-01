@@ -1,0 +1,89 @@
+10 REM ScreenExt PreDesk: select and load a tested pair before desktop tasks.
+20 root$="<Boot$ToBeTasks>.!ScreenExt.":log%=0:stage%=0
+30 ON ERROR PROCrecover(REPORT$):QUIT
+40 log%=OPENOUT(root$+"StartupLog"):IF log%=0 THEN QUIT
+50 SYS "Wimp_ReadSysInfo",0 TO tasks%
+60 IF tasks%<>0 THEN ERROR 201,"ScreenExt startup must run before desktop tasks"
+70 stockVideo%=FNmodule("BCMVideo"):stockWimp%=FNmodule("WindowManager")
+80 videoSig$=FNromsignature(stockVideo%):wimpSig$=FNromsignature(stockWimp%)
+90 PROCline("ROM BCMVideo "+videoSig$+", WindowManager "+wimpSig$)
+100 profile$=FNpair(videoSig$,wimpSig$)
+110 IF profile$="" THEN ERROR 201,"No tested ScreenExt pair for these ROM modules"
+120 PROCline("ROM profile: "+profile$)
+130 PROCcheckfile(root$+driverFile$):PROCcheckfile(root$+wimpFile$)
+140 PROCline("Both module files verified: "+driverFile$+" and "+wimpFile$)
+150 stage%=1:OSCLI "RMLoad "+root$+driverFile$
+160 liveVideo%=FNmodule("BCMVideo")
+170 IF liveVideo%=stockVideo% OR INSTR(FNhelp(liveVideo%),"ScreenTwo native pointer lab PSR fix")=0 THEN ERROR 201,"Patched BCMVideo is not active"
+180 PROCline("Patched BCMVideo active at &"+STR$~liveVideo%)
+190 stage%=2:OSCLI "RMLoad "+root$+wimpFile$
+200 liveWimp%=FNmodule("WindowManager")
+210 IF liveWimp%=stockWimp% OR INSTR(FNhelp(liveWimp%),"ScreenTwo lab")=0 THEN ERROR 201,"Patched WindowManager is not active"
+220 PROCline("Patched WindowManager active at &"+STR$~liveWimp%)
+230 PROCline("DONE: both ScreenExt modules loaded")
+240 CLOSE#log%:QUIT
+
+300 DEF PROCcheckfile(path$)
+310 LOCAL kind%,load%,length%
+320 SYS "OS_File",17,path$ TO kind%,,load%,,length%
+330 IF kind%<>1 THEN ERROR 201,"Missing module file "+path$
+340 IF (load% AND &FFFFFF00)<>&FFFFFA00 OR length%<28 THEN ERROR 201,"Invalid module file "+path$
+350 ENDPROC
+
+400 DEF FNmodule(name$)
+410 LOCAL base%,flags%
+420 SYS "XOS_Module",18,name$ TO ,,,base%;flags%
+430 IF flags% AND 1 THEN =0
+440 =base%
+450 DEF FNhelp(base%)
+460 LOCAL p%,s$
+470 IF base%=0 THEN =""
+480 p%=base%+base%!20:s$=""
+490 WHILE ?p% AND LEN(s$)<120:s$+=CHR$(?p%):p%+=1:ENDWHILE
+500 =s$
+
+600 DEF FNromsignature(base%)
+610 REM Fingerprint the length and both halves of a stock ROM module.
+620 LOCAL size%,mid%,first%,last%,flags%
+630 IF base%<&FC000004 OR base%>&FC7FFFE4 THEN =""
+640 SYS "XOS_ValidateAddress",base%-4,base%+23 TO ;flags%
+650 IF flags% AND 3 THEN =""
+660 size%=!(base%-4)-4
+670 IF size%<28 OR size%>&100000 OR base%>&FC800000-size% THEN =""
+680 SYS "XOS_ValidateAddress",base%,base%+size%-1 TO ;flags%
+690 IF flags% AND 3 THEN =""
+700 mid%=base%+size% DIV 2
+710 SYS "OS_CRC",0,base%,mid%,1 TO first%
+720 SYS "OS_CRC",0,mid%,base%+size%,1 TO last%
+730 =STR$~size%+"/"+STR$~first%+"/"+STR$~last%
+
+800 DEF FNpair(video$,wimp$)
+810 LOCAL name$,videoSig$,wimpSig$
+820 RESTORE 1200
+830 REPEAT
+840 READ name$,videoSig$,wimpSig$,driverFile$,wimpFile$
+850 UNTIL name$="" OR (video$=videoSig$ AND wimp$=wimpSig$)
+860 =name$
+
+900 DEF PROCline(s$)
+910 IF log% THEN BPUT#log%,s$;:BPUT#log%,10:SYS "OS_Args",255,log%
+920 ENDPROC
+930 DEF PROCrecover(message$)
+940 ON ERROR OFF
+950 PROCline("Error: "+message$)
+960 IF stage%=2 THEN PROCrestore("WindowManager",stockWimp%)
+970 IF stage%>=1 THEN PROCrestore("BCMVideo",stockVideo%)
+980 IF log% THEN CLOSE#log%
+990 ENDPROC
+1000 DEF PROCrestore(name$,stock%)
+1010 LOCAL current%
+1020 current%=FNmodule(name$)
+1030 IF current%<>0 AND current%<>stock% THEN SYS "XOS_CLI","RMKill "+name$
+1040 IF FNmodule(name$)=0 THEN SYS "XOS_CLI","RMReInit "+name$
+1050 IF FNmodule(name$)=stock% THEN PROCline("Stock "+name$+" active") ELSE PROCline("Could not restore stock "+name$)
+1060 ENDPROC
+
+1200 DATA "Pi 5.31 with April 2024 Wimp","37A4/ECC7/2AE1","20B48/283F/F752","BCMSoft","WimpView"
+1210 DATA "Pi 5.31 with November 2026 Wimp","37A4/ECC7/2AE1","20C80/694/234A","BCMSoft","WimpView"
+1220 DATA "Pi 5.30 stable","3760/59E5/4754","20B48/283F/1964","BCMSoft","WimpView"
+1230 DATA "","","","",""

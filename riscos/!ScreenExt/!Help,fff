@@ -23,13 +23,13 @@ ScreenExt restores the previous primary mode
 when it returns to one screen. HDMI1 must be connected at startup and free
 when you extend. Stop ScreenTwo mirroring or SimplPres Presenter Mode first.
 
-The boot installer starts ScreenExt from !Boot and adds a guarded PreDesk
-loader. It loads compatible BCMVideo and WindowManager patches into RAM
-from this application. The stock ROM and its existing dual-HDMI
-configuration are used. For a fresh Pi setup, config.txt needs max_framebuffers=2.
+The boot installer starts ScreenExt from !Boot and adds !!!ScrnExt to
+PreDesk. It matches the stock BCMVideo and WindowManager and checks
+both patch files before loading them into RAM. The existing dual-HDMI
+configuration is used. For a fresh Pi setup, config.txt needs max_framebuffers=2.
 To install manually, put !ScreenExt in !Boot's Boot.Tasks directory, run its
 Install file, then restart RISC OS from Task Manager.
 
-ExtLog records the last extension session. SoftBootLog and WimpBoot
-record the most recent startup handoff. If a startup fails before
-ScreenExt re-arms, the next restart follows the stock path.
+ExtLog records the last extension session. StartupLog records the ROM match
+and the result of loading the two patches. To disable the startup loader,
+remove !!!ScrnExt from PreDesk and restart normally.

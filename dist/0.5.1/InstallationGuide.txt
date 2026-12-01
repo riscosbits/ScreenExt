@@ -1,0 +1,136 @@
+ScreenExt 0.5.1 installation guide
+=================================
+
+This package updates startup with !!!ScrnExt and uses the ScreenExt 0.5
+executable and modules. The Info box therefore reports version 0.5.
+
+Before you install
+------------------
+
+ScreenExt extends the RISC OS desktop onto HDMI1 on a Raspberry Pi 4.
+Connect both monitors before starting the Pi. The SD card's config.txt
+needs the following setting. In the RISC OS Filer the file appears as
+config/txt.
+
+    max_framebuffers=2
+
+Supported Pi ROMs
+-----------------
+
+The startup loader identifies both stock modules by their contents.
+It recognises these tested combinations.
+
+    RISC OS 5.30 stable
+        BCMVideo 0.62 (08 Apr 2024) and WindowManager 5.87 (22 Apr 2024)
+
+    RISC OS 5.31 development
+        BCMVideo 0.63 (05 Jun 2024) with either WindowManager
+        5.87 (22 Apr 2024) or 5.88 (21 Nov 2026)
+
+All three profiles load the same patched BCMVideo 0.63 and
+WindowManager 5.88 into RAM. Use a desktop mode with 16 million
+colours before starting the extension.
+
+The !!!ScrnExt startup was verified on a Pi 4 with the 5.30 stable
+ROM and the 5.31 profile with the November 2026 WindowManager. Both
+tests used a normal restart and verified 1920 x 1080 at 60 Hz on
+each output, extension to 3840 x 1080 and clean release of HDMI1.
+
+Install
+-------
+
+1. Copy the complete !ScreenExt application from the release package.
+   When copying from RPCEmu HostFS, retain the RISC OS file types.
+   The comma suffixes in the download encode the types. HostFS shows
+   the native names. If a file transfer strips types, use this key.
+
+        ,feb  Obey       ,fff  Text      ,ff8  Absolute
+        ,ffa  Module     ,ff9  Sprite    ,ffb  BASIC
+
+2. Open your existing !Boot application directory and place !ScreenExt
+   in Choices.Boot.Tasks. On an ordinary installation the path is
+   !Boot.Choices.Boot.Tasks.!ScreenExt.
+
+3. Open !ScreenExt and double-click Install. Install finds the proper
+   Tasks and PreDesk directories using Boot$ToBeTasks and
+   Boot$ToBeLoaded. It copies !!!ScrnExt to PreDesk and removes the
+   ScreenExt hook used by the older installer.
+
+4. Restart normally from the RISC OS desktop. The ScreenExt icon
+   appears between Display Manager and Task Manager. Select it to
+   extend the desktop. Select it again to release HDMI1.
+
+Use Menu and then Choices to choose the extension direction, desktop
+resolution, HDMI1 colour order and iconbar layout. The default iconbar
+is on the primary screen. Both screens gives one continuous iconbar.
+Set applies changes for the session. Save keeps them for future runs.
+HDMI1 must be free when you start the extension. Stop ScreenTwo
+mirroring or SimplPres Presenter Mode before claiming HDMI1.
+
+What goes where
+---------------
+
+    !Boot.Choices.Boot.Tasks.!ScreenExt
+        The complete app. It contains the executable, sprites, Help,
+        loader, installer and the BCMSoft, WimpView and SecondScreen
+        modules.
+
+    !Boot.Choices.Boot.PreDesk.!!!ScrnExt
+        The BASIC loader installed by Install.
+
+    Choices:ScreenExt
+        The saved settings file, written to <Choices$Write>.ScreenExt
+        when you choose Save. Its exact location follows your !Boot
+        settings.
+
+What happens at startup
+-----------------------
+
+1. Before desktop tasks start, !Boot runs !!!ScrnExt. The loader
+   fingerprints BCMVideo and WindowManager against the supported ROM
+   profiles and checks that both selected files are present and have
+   the Module file type. It records the checks in StartupLog.
+
+2. !!!ScrnExt loads the selected BCMVideo, checks that it is active
+   and then loads and checks WindowManager. If a load returns an error,
+   it attempts to restore the original modules and records the result.
+
+3. In the desktop startup pass, !Boot runs the app from Boot.Tasks.
+   The app's !Boot file loads !Sprites22. Its !Run file starts the
+   iconbar task.
+
+4. When you select the icon, ScreenExt uses the SecondScreen module to
+   claim HDMI1 and draw the extension. The app records that session's
+   output and release result in ExtLog.
+
+Upgrading or removing
+---------------------
+
+To upgrade, stop the extension and choose Quit. Move the older
+!ScreenExt folder outside Boot.Tasks as a backup. Put the complete
+new !ScreenExt folder in Boot.Tasks, run its Install file and restart.
+Replacing the folder removes the old arming files from the active
+installation. Settings saved through the Choices window use the
+central Choices file. If your older app has its own Choices file,
+copy it to the new app folder to keep those settings.
+
+To remove ScreenExt, stop the extension and choose Quit. Move the
+app out of Boot.Tasks and remove !!!ScrnExt from
+PreDesk. Restart normally to return to the stock modules. Saved
+choices remain available if you install ScreenExt again.
+
+If the startup modules do not load
+----------------------------------
+
+Check StartupLog inside the installed !ScreenExt. It records both
+stock module signatures, the selected ROM profile and the result.
+On an unsupported ROM or a missing module file, the loader logs the
+problem and lets the desktop start with its stock modules.
+
+!!!ScrnExt runs at each boot. If startup freezes during a module load,
+disable the loader by removing !!!ScrnExt from PreDesk before retrying
+normal startup. For desktop extension problems, check ExtLog.
+
+If StartupLog says the loader must run before desktop tasks, check
+the location of !!!ScrnExt and the boot order. Run Install from the
+desktop to put the loader in PreDesk.

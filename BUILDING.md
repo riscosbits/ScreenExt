@@ -26,15 +26,15 @@ The packager checks the build and test receipts, then writes `build/package/!Scr
 
 ## Installing the packaged app
 
-Copy the app through RISC OS HostFS so the comma suffixes are translated to RISC OS file types. To copy through a transport that discards file types, assign the types from the suffixes after copying. The file types used here are Obey `&FEB`, Text `&FFF`, Absolute `&FF8`, Module `&FFA` and Sprite `&FF9`.
+Copy the app through RISC OS HostFS so the comma suffixes are translated to RISC OS file types. To copy through a transport that discards file types, assign the types from the suffixes after copying. The file types used here are Obey `&FEB`, Text `&FFF`, BASIC `&FFB`, Absolute `&FF8`, Module `&FFA` and Sprite `&FF9`.
 
-On the Pi, check that the SD card's `config.txt` contains `max_framebuffers=2` and that HDMI1 is connected at startup. Put `!ScreenExt` in the existing `!Boot`'s `Boot.Tasks` directory, run its **Install** file, and restart RISC OS normally. Install adds the `ScreenExt` PreDesk hook and arms the guarded loader. The guarded loader uses the stock ROM and loads the patched modules into RAM for a compatible BCMVideo and WindowManager. See the application's `!Help` for controls and log locations.
+On the Pi, check that the SD card's `config.txt` contains `max_framebuffers=2` and that HDMI1 is connected at startup. Put `!ScreenExt` in the existing `!Boot`'s `Boot.Tasks` directory, run its **Install** file, and restart RISC OS normally. Install copies `!!!ScrnExt` to PreDesk. The loader checks both stock module fingerprints and both patch files before trying either load. See the application's `!Help` for controls and log locations.
 
 ## Hardware validation
 
 The earlier Pi 4B test used the stock 5.31 ROM and RAM-loaded modules. At 1440 × 900 with Extend Left, the native test moved a stock Filer window across the displays while HDMI1 held its 1920 × 1080 at 60 Hz signal. The ten-minute soak used three verified DMA buffers in RGB mode and released HDMI1 at the end.
 
-The official Pi 5.30 stable ROM also passed on a spare SD card with the same patched modules. Both HDMI outputs held 1920 × 1080 at 60 Hz during the 3840 × 1080 extension. The first complete HDMI1 frame matched firmware readback. Wimp Quit released HDMI1 and restored the original desktop. The next normal restart loaded the same pair and re-armed the startup marker.
+The `!!!ScrnExt` startup passed a normal restart on the spare 5.30 stable card and on the main 5.31 card with the November 2026 stock WindowManager. Both patched modules loaded into RAM. Each card held both outputs at 1920 × 1080 at 60 Hz during the 3840 × 1080 extension. The first complete HDMI1 frame matched firmware readback, and Wimp Quit released HDMI1 and restored the original desktop.
 
 The BASIC diagnostics in `tests` are templates for a disposable test directory. Substitute the native directory path and geometry before running them. `ScreenExtCheck` records icon placement, HDMI timing and claim release. `ScreenExtPlace` exercises native window placement and title-bar dragging.
 
