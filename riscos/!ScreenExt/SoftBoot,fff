@@ -7,13 +7,13 @@
 70 FOR i%=1 TO 8:IF INSTR("0123456789ABCDEF",MID$(token$,i%,1))=0 THEN ERROR 201,"Invalid softload trial token"
 80 NEXT
 100 log%=OPENOUT(root$+"SoftBootLog"):PROCline("Request "+token$)
+102 SYS "Wimp_ReadSysInfo",0 TO tasks%:IF tasks%<>0 THEN ERROR 201,"BCMVideo trial must run before desktop tasks"
+104 stock%=FNmodule("BCMVideo")
+106 IF stock%<>&FC243B84 OR FNhelp(stock%)<>"BCMVideo"+CHR$(9)+"0.63 (05 Jun 2024)" THEN ERROR 201,"Expected the known stock BCMVideo in ROM"
+108 IF FNkind(root$+"BCMSoft")<>1 THEN ERROR 201,"Patched driver file absent"
 110 SYS "OS_FSControl",25,root$+"SoftArm",root$+"Spent"+token$
 120 IF FNkind(root$+"SoftArm")<>0 OR FNkind(root$+"Spent"+token$)<>1 THEN ERROR 201,"Could not consume the one-shot trial marker"
 130 PROCline("One-shot marker consumed before driver changes")
-135 SYS "Wimp_ReadSysInfo",0 TO tasks%:IF tasks%<>0 THEN ERROR 201,"BCMVideo trial must run before desktop tasks"
-140 stock%=FNmodule("BCMVideo")
-150 IF stock%<>&FC243B84 OR FNhelp(stock%)<>"BCMVideo"+CHR$(9)+"0.63 (05 Jun 2024)" THEN ERROR 201,"Expected the known stock BCMVideo in ROM"
-160 IF FNkind(root$+"BCMSoft")<>1 THEN ERROR 201,"Patched driver file absent"
 170 DIM work% 47:p%=(work%+15) AND -16
 180 PROCdriver:PROCscanout
 190 PROCline("Stock BCMVideo active at &"+STR$~stock%)

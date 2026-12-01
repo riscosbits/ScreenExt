@@ -67,8 +67,9 @@ What happens at startup
 
 1. Before desktop tasks start, !Boot runs the ScreenExt PreDesk hook.
    The app's PreDesk file sets ScreenExt$BootDir and runs SoftBoot.
-   SoftBoot moves SoftArm to SpentA0000000 before changing modules.
-   It checks the stock BCMVideo and loads BCMSoft into RAM.
+   SoftBoot checks the stock BCMVideo and the patched driver file first.
+   Once those checks pass, it moves SoftArm to SpentA0000000 before
+   checking the graphics driver and loading BCMSoft into RAM.
 
 2. PrepareWimp checks that the patched BCMVideo is active, then loads
    WimpView into RAM. It records the result in WimpBoot.
@@ -101,10 +102,14 @@ If the startup modules do not load
 ----------------------------------
 
 Check SoftBootLog and WimpBoot inside the installed !ScreenExt. Keep
-the files when reporting a problem. If the boot consumed SoftArm and
-did not reach a desktop with both patches loaded, the following boot
-skips the early module load. SpentA0000000 identifies that attempt.
-Check the logs and the ROM version before re-arming the loader.
+the files when reporting a problem. If SoftBootLog reports an
+unrecognised stock BCMVideo, SoftArm stays in place. The loader
+can try again when you boot a compatible ROM.
+
+If startup gets as far as consuming SoftArm and stops before the
+desktop can re-arm it, the following boot skips the early module load.
+SpentA0000000 identifies that attempt. Check the logs and the ROM
+version before re-arming the loader.
 For output problems after the desktop has started, check ExtLog.
 
 If SoftBootLog says the loader must run before desktop tasks,
