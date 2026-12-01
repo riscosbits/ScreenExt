@@ -1,0 +1,113 @@
+ScreenExt installation guide
+============================
+
+Before you install
+------------------
+
+ScreenExt extends the RISC OS desktop onto HDMI1 on a Raspberry Pi 4.
+Connect both monitors before starting the Pi. The SD card's config.txt
+needs the following setting. In the RISC OS Filer the file appears as
+config/txt.
+
+    max_framebuffers=2
+
+The startup loader checks for a compatible stock BCMVideo. The tested
+Pi ROM has BCMVideo 0.63 (05 Jun 2024) at &FC243B84. Keep the Pi's
+normal ROM selection. The app includes the modules it loads into RAM.
+
+Install
+-------
+
+1. Copy the complete !ScreenExt application from the release package.
+   When copying from RPCEmu HostFS, retain the RISC OS file types.
+   The comma suffixes in the download encode the types. HostFS shows
+   the native names. If a file transfer strips types, use this key.
+
+        ,feb  Obey       ,fff  Text      ,ff8  Absolute
+        ,ffa  Module     ,ff9  Sprite
+
+2. Open your existing !Boot application directory and place !ScreenExt
+   in Choices.Boot.Tasks. On an ordinary installation the path is
+   !Boot.Choices.Boot.Tasks.!ScreenExt.
+
+3. Open !ScreenExt and double-click Install. Install finds the proper
+   Tasks and PreDesk directories using Boot$ToBeTasks and
+   Boot$ToBeLoaded. It copies the ScreenExt hook and arms the loader.
+
+4. Restart normally from the RISC OS desktop. The ScreenExt icon
+   appears between Display Manager and Task Manager. Select it to
+   extend the desktop. Select it again to release HDMI1.
+
+Use Menu and then Choices to choose the extension direction, desktop
+resolution, HDMI1 colour order and iconbar layout. The default iconbar
+is on the primary screen. Both screens gives one continuous iconbar.
+Set applies changes for the session. Save keeps them for future runs.
+HDMI1 must be free when you start the extension. Stop ScreenTwo
+mirroring or SimplPres Presenter Mode before claiming HDMI1.
+
+What goes where
+---------------
+
+    !Boot.Choices.Boot.Tasks.!ScreenExt
+        The complete app. It contains the executable, sprites, Help,
+        startup scripts and the BCMSoft, WimpView and SecondScreen
+        modules. Install creates SoftArm inside this folder.
+
+    !Boot.Choices.Boot.PreDesk.ScreenExt
+        A small Obey file installed by Install. It runs the app's
+        PreDesk file when SoftArm is present.
+
+    Choices:ScreenExt
+        The saved settings file, written to <Choices$Write>.ScreenExt
+        when you choose Save. Its exact location follows your !Boot
+        settings.
+
+What happens at startup
+-----------------------
+
+1. Before desktop tasks start, !Boot runs the ScreenExt PreDesk hook.
+   The app's PreDesk file sets ScreenExt$BootDir and runs SoftBoot.
+   SoftBoot moves SoftArm to SpentA0000000 before changing modules.
+   It checks the stock BCMVideo and loads BCMSoft into RAM.
+
+2. PrepareWimp checks that the patched BCMVideo is active, then loads
+   WimpView into RAM. It records the result in WimpBoot.
+
+3. In the desktop startup pass, !Boot runs the app from Boot.Tasks.
+   The app's !Boot file loads !Sprites22. Its !Run file starts the
+   iconbar task. SoftAgain re-arms the next boot after it sees the
+   expected BCMVideo and WindowManager in the working desktop.
+
+4. When you select the icon, ScreenExt uses the SecondScreen module to
+   claim HDMI1 and draw the extension. The app records that session's
+   output and release result in ExtLog.
+
+Upgrading or removing
+---------------------
+
+To upgrade, stop the extension and choose Quit. Keep a backup of the
+older !ScreenExt, replace the copy in Boot.Tasks, then run Install in
+the new copy and restart. Settings saved through the Choices window
+are shared through the central Choices file. Older versions may have
+a Choices file inside their app directory. Copy it to the new app
+if you still use those older app-local settings.
+
+To remove ScreenExt, stop the extension and choose Quit. Move the
+app out of Boot.Tasks and remove the ScreenExt Obey file from
+PreDesk. Restart normally to return to the stock modules. Saved
+choices remain available if you install ScreenExt again.
+
+If the startup modules do not load
+----------------------------------
+
+Check SoftBootLog and WimpBoot inside the installed !ScreenExt. Keep
+the files when reporting a problem. If the boot consumed SoftArm and
+did not reach a desktop with both patches loaded, the following boot
+skips the early module load. SpentA0000000 identifies that attempt.
+Check the logs and the ROM version before re-arming the loader.
+For output problems after the desktop has started, check ExtLog.
+
+If SoftBootLog says the loader must run before desktop tasks,
+check the PreDesk hook and the boot order. Run Install from the
+desktop to configure ScreenExt. The PreDesk, SoftBoot and
+PrepareWimp files are called by !Boot during startup.

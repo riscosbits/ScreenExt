@@ -1,0 +1,39 @@
+# Building ScreenExt
+
+Use Python 3.10 or later on the host and a working copy of the 32-bit Acorn/Norcroft DDE in RPCEmu. Install the DDE as `HostFS::HostFS.$.DDE` with its `!SetPaths.Lib32` and `Export.APCS-32.Lib.CLib` trees. The compiler, linker, ObjAsm and CMHG run inside RISC OS. Use a dedicated HostFS directory for the staged build.
+
+From the checkout, pass the host's path to that HostFS directory.
+
+```sh
+python tools/build_screenext.py stage /path/to/rpcemu/hostfs
+```
+
+Run the generated build script in the RISC OS command line.
+
+```text
+*Obey HostFS::HostFS.$.SSExtBuild
+```
+
+This builds ScreenExt, SecondScreen and the patched BCMVideo and WindowManager modules. It runs the viewport copy and colour checks, the BCMVideo mode and pointer policy tests and the SecondScreen core and firmware mock tests. The test receipts appear in `SSWide`, `BCMExt` and `SSExtOutput` in HostFS.
+
+Package the result on the host.
+
+```sh
+python tools/build_screenext.py package /path/to/rpcemu/hostfs build/package
+```
+
+The packager checks the build and test receipts, then writes `build/package/!ScreenExt` and `build/package/SHA256SUMS`. It copies the sprite from `riscos/!ScreenExt/!Sprites22,ff9` byte-for-byte. Update that file when editing the artwork.
+
+## Installing the packaged app
+
+Copy the app through RISC OS HostFS so the comma suffixes are translated to RISC OS file types. To copy through a transport that discards file types, assign the types from the suffixes after copying. The file types used here are Obey `&FEB`, Text `&FFF`, Absolute `&FF8`, Module `&FFA` and Sprite `&FF9`.
+
+On the Pi, check that the SD card's `config.txt` contains `max_framebuffers=2` and that HDMI1 is connected at startup. Put `!ScreenExt` in the existing `!Boot`'s `Boot.Tasks` directory, run its **Install** file, and restart RISC OS normally. Install adds the `ScreenExt` PreDesk hook and arms the guarded loader. The guarded loader uses the stock ROM and loads the patched modules into RAM for a compatible BCMVideo and WindowManager. See the application's `!Help` for controls and log locations.
+
+## Hardware validation
+
+The last verified build used a Pi 4B with the stock ROM and RAM-loaded modules. At 1440 × 900 with Extend Left, the native test moved a stock Filer window across the displays while HDMI1 held its 1920 × 1080 at 60 Hz signal. The ten-minute soak used three verified DMA buffers in RGB mode and released HDMI1 at the end.
+
+The BASIC diagnostics in `tests` are templates for a disposable test directory. Substitute the native directory path and geometry before running them. `ScreenExtCheck` records icon placement, HDMI timing and claim release. `ScreenExtPlace` exercises native window placement and title-bar dragging.
+
+`IconbarCheck` exercises the native RISC OS iconbar geometry in RPCEmu with the ScreenExt Iyonix test WindowManager loaded. Set `@REPORT@` to a writable native path. The test covers both extension directions, switching back to the primary-only bar and returning to a single desktop.

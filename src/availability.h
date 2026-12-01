@@ -1,0 +1,46 @@
+#ifndef SECOND_SCREEN_AVAILABILITY_H
+#define SECOND_SCREEN_AVAILABILITY_H
+#include <stdint.h>
+
+enum {
+    SS_MONITOR_CHECKING,
+    SS_MONITOR_READY,
+    SS_MONITOR_DISCONNECTED,
+    SS_MONITOR_NO_ROUTE,
+    SS_MONITOR_UNSUPPORTED,
+    SS_MONITOR_UNAVAILABLE,
+    SS_MONITOR_BUSY,
+    SS_MONITOR_INCOMPATIBLE,
+    SS_MONITOR_MISSING
+};
+
+#define SS_CLAIM_CHECK_CONNECTION 0x5353434cu
+#define SS_CLAIM_VIEWPORT 0x53535650u
+#define SS_CLAIM_SIZED_VIEWPORT 0x53535653u
+#define SS_STATUS_SIZED_SNAPSHOT 0x53534e50u
+#define SS_AVAILABILITY_REFRESH 0x53534156u
+#define SS_MIRROR_ALLOW_RGB565 0x53535236u
+#define SS_MIRROR_PIPELINE 0x5353504cu
+#define SS_MIRROR_ASYNC_CAPTURE 0x53534143u
+
+enum {
+    SS_MIRROR_UPDATE_PENDING = 1,
+    SS_MIRROR_CAPTURE_PENDING = 2,
+    SS_MIRROR_CAPTURE_READY = 4
+};
+
+typedef enum {
+    SS_MIRROR_ABGR8888,
+    SS_MIRROR_RGB565
+} SsMirrorFormat;
+
+typedef struct {
+    uint32_t width, height, refresh_hz;
+} SsHdmiMode;
+
+typedef struct {
+    uint32_t width, height;
+    unsigned depth;
+} SsMirrorOptions;
+
+#endif

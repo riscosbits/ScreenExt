@@ -1,0 +1,5 @@
+title-string: BCMSupport
+help-string: BCMSupport 0.01 (RPCEmu test stub)
+swi-chunk-base-number: 0x5FF40
+swi-handler-code: fake_property
+swi-decoding-table: BCMSupport, SendTempPropertyBuffer

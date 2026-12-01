@@ -1,0 +1,33 @@
+ScreenExt
+
+Select the icon between Display Manager and Task Manager to extend the desktop
+onto HDMI1. Select it again to return to one screen. Menu opens the
+ScreenExt menu with Info, Help, Choices and Quit.
+
+Real Filer and application windows can be dragged between the screens.
+The main icon bar and standard Wimp errors stay on HDMI0. The desktop
+backdrop goes to the bottom of HDMI1. In Choices, set the same desktop
+resolution on both sides, choose Left or Right and set HDMI1 to RGB or BRG.
+The choices are 1920 x 1080, 1440 x 900, 1280 x 1024, 1280 x 720 and
+1024 x 768. The primary monitor must accept the selected mode.
+
+Set applies the choices for this session. Save also keeps them for the
+next time ScreenExt runs. Default fills in the original settings, and
+Cancel restores the current settings. Return is the same as Set.
+Escape is the same as Cancel. Adjust on Set, Save or Cancel keeps the
+choices window open.
+HDMI1 retains its startup signal. Scaling preserves the desktop aspect ratio.
+ScreenExt restores the previous primary mode
+when it returns to one screen. HDMI1 must be connected at startup and free
+when you extend. Stop ScreenTwo mirroring or SimplPres Presenter Mode first.
+
+The boot installer starts ScreenExt from !Boot and adds a guarded PreDesk
+loader. It loads compatible BCMVideo and WindowManager patches into RAM
+from this application. The stock ROM and its existing dual-HDMI
+configuration are used. For a fresh Pi setup, config.txt needs max_framebuffers=2.
+To install manually, put !ScreenExt in !Boot's Boot.Tasks directory, run its
+Install file, then restart RISC OS from Task Manager.
+
+ExtLog records the last extension session. SoftBootLog and WimpBoot
+record the most recent startup handoff. If a startup fails before
+ScreenExt re-arms, the next restart follows the stock path.

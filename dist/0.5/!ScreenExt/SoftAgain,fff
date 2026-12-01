@@ -1,0 +1,18 @@
+10 REM Re-arm only from a working desktop with both trial modules active.
+20 root$="<ScreenExt$Dir>."
+30 ON ERROR QUIT
+40 IF FNkind(root$+"SoftRepeat")<>1 OR FNkind(root$+"SoftArm")<>0 OR FNkind(root$+"SpentA0000000")<>1 THEN QUIT
+50 SYS "Wimp_ReadSysInfo",0 TO tasks%:IF tasks%=0 THEN QUIT
+60 IF INSTR(FNhelp("BCMVideo"),"ScreenTwo native pointer lab PSR fix")=0 THEN QUIT
+70 IF INSTR(FNhelp("WindowManager"),"ScreenTwo lab")=0 THEN QUIT
+80 SYS "OS_FSControl",25,root$+"SpentA0000000",root$+"SoftArm"
+90 QUIT
+100 DEF FNkind(path$)
+110 SYS "OS_File",17,path$ TO kind%
+120 =kind%
+130 DEF FNhelp(name$)
+140 LOCAL base%,p%,s$
+150 SYS "OS_Module",18,name$ TO ,,,base%
+160 p%=base%+base%!20:s$=""
+170 WHILE ?p% AND LEN(s$)<120:s$+=CHR$(?p%):p%+=1:ENDWHILE
+180 =s$

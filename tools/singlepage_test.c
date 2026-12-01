@@ -1,0 +1,50 @@
+#include <stdio.h>
+
+extern unsigned test_virtual_height(unsigned bpp, unsigned width, unsigned height,
+                                    unsigned extra_bytes, unsigned original_height);
+extern unsigned test_software_pointer(unsigned virtual_width, unsigned physical_width,
+                                      unsigned height, unsigned pitch);
+
+int main(void)
+{
+    static const unsigned cases[][6] = {
+        /* depth, physical width, physical height, additional stride, old height, result */
+        {32, 1920, 1080, 7680, 2160, 1080},
+        {32, 1920, 1080, 7680, 1080, 1080},
+        {32, 1440, 900, 5760, 1800, 900},
+        {32, 1280, 1024, 5120, 2048, 1024},
+        {32, 1280, 720, 5120, 1440, 720},
+        {32, 1024, 768, 4096, 1536, 768},
+        {32, 1920, 1080, 0,    2160, 2160},
+        {32, 1920, 1080, 2048, 2160, 2160},
+        {16, 1920, 1080, 7680, 2160, 2160},
+        {32, 1280, 1080, 7680, 2160, 2160},
+        {32, 1920,  720, 7680, 1440, 1440}
+    };
+    const unsigned count = sizeof(cases) / sizeof(cases[0]);
+    unsigned i;
+    for (i = 0; i < count; ++i) {
+        const unsigned *row = cases[i];
+        unsigned result = test_virtual_height(row[0], row[1], row[2], row[3], row[4]);
+        printf("%u bpp, %u x %u, +%u bytes, %u rows -> %u rows\n",
+               row[0], row[1], row[2], row[3], row[4], result);
+        if (result != row[5])
+            return 1;
+    }
+    puts("PASS: native BCMVideo height policy");
+    if (!test_software_pointer(3840, 1920, 1080, 15360) ||
+        !test_software_pointer(2880, 1440, 900, 11520) ||
+        !test_software_pointer(2560, 1280, 1024, 10240) ||
+        !test_software_pointer(2560, 1280, 720, 10240) ||
+        !test_software_pointer(2048, 1024, 768, 8192) ||
+        test_software_pointer(1920, 1920, 1080, 7680) ||
+        test_software_pointer(2432, 1920, 1080, 9728) ||
+        test_software_pointer(3840, 1280, 1080, 15360) ||
+        test_software_pointer(3840, 1920, 720, 15360) ||
+        test_software_pointer(3840, 1920, 1080, 7680)) {
+        puts("FAIL: native BCMVideo pointer policy");
+        return 1;
+    }
+    puts("PASS: native BCMVideo pointer policy");
+    return 0;
+}

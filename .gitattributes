@@ -1,0 +1,5 @@
+* text=auto
+*.s text eol=lf
+dist/** -text
+riscos/** -text
+vendor/** -text

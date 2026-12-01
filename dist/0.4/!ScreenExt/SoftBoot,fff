@@ -1,0 +1,70 @@
+10 REM One-shot PreDesk BCMVideo handoff on the known stock ROM.
+20 root$="<ScreenExt$BootDir>."
+30 log%=0:f%=0:attempt%=FALSE:ON ERROR PROCrecover:QUIT
+40 f%=OPENIN(root$+"SoftArm"):IF f%=0 THEN QUIT
+50 IF EXT#f%<>8 THEN ERROR 201,"Invalid softload trial marker"
+60 token$="":FOR i%=1 TO 8:token$+=CHR$(BGET#f%):NEXT:CLOSE#f%:f%=0
+70 FOR i%=1 TO 8:IF INSTR("0123456789ABCDEF",MID$(token$,i%,1))=0 THEN ERROR 201,"Invalid softload trial token"
+80 NEXT
+100 log%=OPENOUT(root$+"SoftBootLog"):PROCline("Request "+token$)
+110 SYS "OS_FSControl",25,root$+"SoftArm",root$+"Spent"+token$
+120 IF FNkind(root$+"SoftArm")<>0 OR FNkind(root$+"Spent"+token$)<>1 THEN ERROR 201,"Could not consume the one-shot trial marker"
+130 PROCline("One-shot marker consumed before driver changes")
+135 SYS "Wimp_ReadSysInfo",0 TO tasks%:IF tasks%<>0 THEN ERROR 201,"BCMVideo trial must run before desktop tasks"
+140 stock%=FNmodule("BCMVideo")
+150 IF stock%<>&FC243B84 OR FNhelp(stock%)<>"BCMVideo"+CHR$(9)+"0.63 (05 Jun 2024)" THEN ERROR 201,"Expected the known stock BCMVideo in ROM"
+160 IF FNkind(root$+"BCMSoft")<>1 THEN ERROR 201,"Patched driver file absent"
+170 DIM work% 47:p%=(work%+15) AND -16
+180 PROCdriver:PROCscanout
+190 PROCline("Stock BCMVideo active at &"+STR$~stock%)
+200 attempt%=TRUE:OSCLI "RMLoad "+root$+"BCMSoft"
+210 live%=FNmodule("BCMVideo")
+220 IF live%=0 OR live%=stock% OR INSTR(FNhelp(live%),"ScreenTwo native pointer lab PSR fix")=0 THEN ERROR 201,"Patched BCMVideo is not active from RAM"
+230 PROCdriver:PROCscanout
+240 PROCline("Patched BCMVideo active in RAM at &"+STR$~live%)
+250 PROCline("DONE: BCMVideo softloaded")
+260 CLOSE#log%:QUIT
+300 DEF FNkind(path$)
+310 SYS "OS_File",17,path$ TO kind%
+320 =kind%
+330 DEF FNmodule(name$)
+340 LOCAL base%,flags%
+350 SYS "XOS_Module",18,name$ TO ,,,base%;flags%
+360 IF flags% AND 1 THEN =0
+370 =base%
+380 DEF FNhelp(base%)
+390 REM Module help and GraphicsV names are terminated with a zero byte.
+400 IF base%=0 THEN =""
+410 =FNstring(base%+base%!20)
+440 DEF PROCdriver
+450 LOCAL id%,name%,state%
+460 SYS "OS_ScreenMode",11,-1 TO ,id%
+470 SYS "OS_ScreenMode",68,id%,0 TO ,,,name%,state%
+480 IF state%<>2 OR name%=0 THEN ERROR 201,"No running graphics driver is selected"
+490 IF FNstring(name%)<>"BCMVideo" THEN ERROR 201,"The selected graphics driver is not BCMVideo"
+500 ENDPROC
+510 DEF PROCscanout
+520 !p%=32:p%!4=0:p%!8=&40003:p%!12=8:p%!16=0:p%!20=0:p%!24=0:p%!28=0
+530 SYS "BCMSupport_SendTempPropertyBuffer",p%,p%,0
+540 IF p%!4<>&80000000 OR p%!16<>&80000008 OR p%!20<320 OR p%!20>3840 OR p%!24<200 OR p%!24>2160 THEN ERROR 201,"Firmware did not return an ordinary primary scanout"
+550 PROCline("Physical size "+STR$(p%!20)+", "+STR$(p%!24))
+560 ENDPROC
+570 DEF PROCline(s$)
+580 IF log% THEN BPUT#log%,s$;:BPUT#log%,10:SYS "OS_Args",255,log%
+590 ENDPROC
+600 DEF PROCrecover
+610 LOCAL message$,current%,flags%
+620 message$=REPORT$:ON ERROR OFF
+630 IF f% THEN CLOSE#f%
+640 PROCline("Error: "+message$)
+650 IF NOT attempt% THEN GOTO 710
+660 current%=FNmodule("BCMVideo")
+670 IF current%<>0 AND current%<>stock% THEN SYS "XOS_CLI","RMKill BCMVideo" TO ;flags%
+680 IF FNmodule("BCMVideo")=0 THEN SYS "XOS_CLI","RMReInit BCMVideo" TO ;flags%
+690 IF FNmodule("BCMVideo")=stock% THEN PROCline("Stock BCMVideo restored") ELSE PROCline("Restore stock BCMVideo by restarting")
+710 IF log% THEN CLOSE#log%
+720 ENDPROC
+730 DEF FNstring(p%)
+740 LOCAL s$:s$=""
+750 WHILE ?p% AND LEN(s$)<120:s$+=CHR$(?p%):p%+=1:ENDWHILE
+760 =s$

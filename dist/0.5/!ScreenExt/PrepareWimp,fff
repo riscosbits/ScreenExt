@@ -1,0 +1,16 @@
+10 REM PreDesk: only the alternate BCMVideo ROM can activate the trial Wimp.
+20 root$="<ScreenExt$BootDir>."
+30 log%=0:ON ERROR IF log% THEN PROCreport("Error: "+REPORT$):CLOSE#log%:QUIT ELSE QUIT
+40 SYS "OS_Module",18,"BCMVideo" TO ,,,module%
+50 IF module%!20=0 THEN QUIT
+60 p%=module%+module%!20:help$=""
+70 WHILE ?p% AND LEN(help$)<120:help$+=CHR$(?p%):p%+=1:ENDWHILE
+80 IF INSTR(help$,"ScreenTwo native pointer lab")=0 THEN QUIT
+90 log%=OPENOUT(root$+"WimpBoot")
+100 OSCLI "RMLoad "+root$+"WimpView"
+110 OSCLI "Set ScreenTwo$PrimaryWidth 3840"
+120 PROCreport("DONE: ScreenTwo trial WindowManager loaded")
+130 CLOSE#log%:QUIT
+200 DEF PROCreport(s$)
+210 BPUT#log%,s$;:BPUT#log%,10
+220 ENDPROC

@@ -1,0 +1,15 @@
+title-string: SecondScreen
+help-string: SecondScreen 0.19
+initialisation-code: module_init
+finalisation-code: module_final
+service-call-handler: module_service 0x46 0x53
+command-keyword-table: module_command
+    SecondScreenProbe(min-args: 0,
+        max-args: 0,
+        help-text: "Report the Pi firmware display routing.",
+        invalid-syntax: "Syntax: *SecondScreenProbe")
+#ifdef SS_SWI_CHUNK
+swi-chunk-base-number: SS_SWI_CHUNK
+swi-handler-code: module_swi
+swi-decoding-table: SecondScreen, Status, Claim, Release, Present, Blank, Availability, ClaimMirror, MirrorFrame, MirrorCapture, MirrorCommit, MirrorPoll, ClaimMirrorAsync, HDMI1Mode, ClaimMirrorDepth, ClaimMirrorScaled, ViewportStep, SnapshotStep
+#endif

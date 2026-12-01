@@ -1,0 +1,34 @@
+10 REM Run in the emulator with the ScreenExt WindowManager loaded.
+20 log%=OPENOUT("@REPORT@"):task%=0
+30 ON ERROR PROCline("ERROR "+STR$(ERL)+" "+REPORT$):GOTO 170
+40 SYS "Wimp_Initialise",310,&4B534154,"ScreenExt iconbar check",0 TO ,task%
+50 DIM bar% 35,event% 255,list% 11,vals% 7
+60 !list%=11:list%!4=4:list%!8=-1
+70 PROCcase(0,0,1920,0,1920,"Primary only, HDMI0 on left")
+80 PROCcase(1,0,1920,1920,3840,"Primary only, HDMI0 on right")
+90 PROCcase(0,1,1920,0,3840,"Both screens, HDMI0 on left")
+100 PROCcase(1,1,1920,0,3840,"Both screens, HDMI0 on right")
+110 PROCcase(1,0,1920,1920,3840,"Back to primary only")
+120 PROCcase(0,1,0,0,3840,"Single desktop with stale span flag")
+130 PROCline("DONE")
+170 OSCLI "Set ScreenTwo$PrimaryWidth 0"
+180 OSCLI "Set ScreenTwo$SecondaryLeft 0"
+190 OSCLI "Set ScreenTwo$SpanIconbar 0"
+200 IF task% THEN SYS "XWimp_CloseDown",task%,&4B534154
+210 CLOSE#log%:QUIT
+300 DEF PROCcase(left%,span%,primary%,min%,max%,title$)
+310 OSCLI "Set ScreenTwo$PrimaryWidth "+STR$(primary%)
+320 OSCLI "Set ScreenTwo$SecondaryLeft "+STR$(left%)
+330 OSCLI "Set ScreenTwo$SpanIconbar "+STR$(span%)
+340 OSCLI "WimpMode X640 Y480 C16M EX1 EY1 F60"
+350 OSCLI "WimpMode X1920 Y1080 C16M EX1 EY1 F60"
+360 due%=TIME+25:REPEAT:SYS "Wimp_PollIdle",0,event%,due%:UNTIL TIME>=due%
+370 SYS "OS_ReadVduVariables",list%,vals%
+380 IF ((!vals%+1)<<vals%!4)<>3840 THEN ERROR 201,"Expected a 3840-unit desktop"
+390 !bar%=-2:SYS "Wimp_GetWindowState",0,bar%
+400 PROCline(title$+" x "+STR$(bar%!4)+" to "+STR$(bar%!12))
+410 IF ABS(bar%!4-min%)>8 OR ABS(bar%!12-max%)>8 THEN ERROR 201,"Unexpected iconbar bounds"
+420 ENDPROC
+500 DEF PROCline(text$)
+510 BPUT#log%,text$;:BPUT#log%,10:SYS "OS_Args",255,log%
+520 ENDPROC

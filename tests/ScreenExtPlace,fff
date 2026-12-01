@@ -1,0 +1,77 @@
+10 REM Exercise an ordinary native Wimp window and a standard error box.
+20 root$="@ROOT@":primary%=@PRIMARY@:task%=0:wind%=0
+30 log%=OPENOUT(root$+".Placement")
+40 ON ERROR PROCline("ERROR "+STR$(ERL)+" "+REPORT$):GOTO 270
+50 SYS "Wimp_Initialise",310,&4B534154,"ScreenExt placement check",0 TO ,task%
+60 DIM block% 95,vars% 19,vals% 15,err% 251,events% 255
+70 !vars%=11:vars%!4=12:vars%!8=4:vars%!12=5:vars%!16=-1:SYS "OS_ReadVduVariables",vars%,vals%
+80 high%=(vals%!4+1)<<vals%!12:wide%=(!vals%+1)<<vals%!8
+90 IF wide%<>2*primary% THEN ERROR 201,"Expected the two-viewport mode"
+100 FOR i%=0 TO 92 STEP 4:block%!i%=0:NEXT
+110 !block%=primary%-200:block%!4=200:block%!8=primary%+200:block%!12=460:block%!24=-1
+120 block%!28=&85002012:block%!32=&01070207:block%!44=-260:block%!48=400
+130 block%!56=&0D:block%!64=1:$(block%+72)="Place test":block%!84=0
+140 SYS "Wimp_CreateWindow",0,block% TO wind%
+150 FOR i%=24 TO 0 STEP -4:block%!(i%+4)=block%!i%:NEXT:!block%=wind%
+160 SYS "Wimp_OpenWindow",0,block%:PROCstate
+170 PROCline("New window center "+STR$((block%!4+block%!12) DIV 2)+", "+STR$((block%!8+block%!16) DIV 2))
+180 IF ABS(block%!4+block%!12-primary%)>64 OR ABS(block%!8+block%!16-high%)>100 THEN ERROR 201,"New window did not open in the center of HDMI0"
+190 width%=block%!12-block%!4:block%!4=primary%+112:block%!12=block%!4+width%
+200 SYS "Wimp_OpenWindow",0,block%:PROCstate
+210 IF block%!4<primary% THEN ERROR 201,"The open window could not cross to HDMI1"
+220 PROCline("Open window moved to HDMI1 at x "+STR$(block%!4))
+223 IF @DRAG@=0 THEN GOTO 225
+224 FOR drag%=1 TO @DRAG@:PROCdrag(drag%):NEXT
+225 PROCbottom:SYS "Wimp_CloseWindow",0,block%
+228 IF @ERROR@=0 THEN GOTO 260
+230 f%=OPENOUT(root$+".DialogReady"):BPUT#f%,"Ready";:CLOSE#f%
+232 IF @DRAG@=0 THEN GOTO 240
+234 deadline%=TIME+1200
+236 REPEAT:SYS "Wimp_PollIdle",0,events%,TIME+5:SYS "OS_File",17,root$+".ShowDialog" TO present%:UNTIL present%=1 OR TIME>=deadline%
+238 IF present%<>1 THEN ERROR 201,"The observer did not acknowledge the dialog marker"
+239 deadline%=TIME+240:REPEAT:SYS "Wimp_PollIdle",0,events%,deadline%:UNTIL TIME>=deadline%
+240 !err%=0:$(err%+4)="ScreenExt standard error placement check."
+250 SYS "Wimp_ReportError",err%,1,"ScreenExt placement check"
+260 PROCline("DONE")
+270 IF wind% THEN !block%=wind%:SYS "XWimp_DeleteWindow",0,block%
+280 IF task% THEN SYS "XWimp_CloseDown",task%,&4B534154
+290 CLOSE#log%:QUIT
+300 DEF PROCstate
+310 !block%=wind%:SYS "Wimp_GetWindowState",0,block%
+320 ENDPROC
+400 DEF PROCline(s$)
+410 BPUT#log%,s$;:BPUT#log%,10:SYS "OS_Args",255,log%
+420 ENDPROC
+500 DEF PROCdrag(sequence%)
+510 LOCAL a%,x%,y%,old%,until%,reason%
+520 !err%=wind%:SYS "Wimp_GetWindowOutline",0,err%
+530 x%=((block%!4+block%!12) DIV 2)>>vals%!8
+540 y%=((high%-(block%!16+err%!16) DIV 2)>>vals%!12)-1
+550 a%=OPENOUT(root$+".DragAt"+STR$(sequence%)):BPUT#a%,STR$(x%)+" "+STR$(y%);:CLOSE#a%
+560 old%=block%!4:until%=TIME+1100
+570 REPEAT
+580 SYS "Wimp_PollIdle",0,events%,TIME+4 TO reason%
+590 IF reason%=2 AND !events%=wind% THEN SYS "Wimp_OpenWindow",0,events%
+600 IF reason%=1 AND !events%=wind% THEN PROCredraw
+610 PROCstate:UNTIL TIME>=until% OR ABS(block%!4-old%)>(288<<vals%!8)
+620 IF ABS(block%!4-old%)<=(288<<vals%!8) THEN ERROR 201,"The title-bar drag was not delivered"
+622 until%=TIME+40
+624 REPEAT:SYS "Wimp_PollIdle",0,events%,TIME+4 TO reason%
+626 IF reason%=2 AND !events%=wind% THEN SYS "Wimp_OpenWindow",0,events%
+628 IF reason%=1 AND !events%=wind% THEN PROCredraw
+630 UNTIL TIME>=until%
+632 PROCstate:PROCline("Native title-bar drag moved the window by "+STR$((block%!4-old%) DIV (1<<vals%!8))+" pixels")
+640 ENDPROC
+700 DEF PROCredraw
+710 LOCAL more%
+720 SYS "Wimp_RedrawWindow",0,events% TO more%
+730 WHILE more%:SYS "Wimp_GetRectangle",0,events% TO more%:ENDWHILE
+740 ENDPROC
+800 DEF PROCbottom
+810 LOCAL w%,h%
+820 PROCstate:w%=block%!12-block%!4:h%=block%!16-block%!8
+830 block%!4=primary%+112:block%!12=block%!4+w%:block%!8=8:block%!16=8+h%
+840 SYS "Wimp_OpenWindow",0,block%:PROCstate
+850 IF block%!4<primary% OR block%!8>24 THEN ERROR 201,"HDMI1 did not expose the bottom of the desktop"
+860 PROCline("Native window reached the bottom of HDMI1 at Y="+STR$(block%!8))
+870 ENDPROC

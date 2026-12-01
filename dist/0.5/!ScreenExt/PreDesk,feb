@@ -1,0 +1,3 @@
+Set ScreenExt$BootDir <Obey$Dir>
+IfThere <ScreenExt$BootDir>.SoftArm Then BASIC -quit <ScreenExt$BootDir>.SoftBoot
+BASIC -quit <ScreenExt$BootDir>.PrepareWimp

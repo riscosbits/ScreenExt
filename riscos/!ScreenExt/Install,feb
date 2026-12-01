@@ -1,0 +1,3 @@
+IfThere <Boot$ToBeTasks>.!ScreenExt.PreDesk Then Copy <Boot$ToBeTasks>.!ScreenExt.BootHook <Boot$ToBeLoaded>.ScreenExt ~C~V Else Error 0 Put !ScreenExt in the !Boot Tasks directory first
+IfThere <Boot$ToBeTasks>.!ScreenExt.SpentA0000000 Then Error 0 ScreenExt needs its previous startup checked before re-arming
+IfThere <Boot$ToBeTasks>.!ScreenExt.SoftArm Then Echo ScreenExt is already armed Else Copy <Boot$ToBeTasks>.!ScreenExt.ArmSeed <Boot$ToBeTasks>.!ScreenExt.SoftArm ~C~V
