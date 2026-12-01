@@ -484,13 +484,22 @@ static void ext_menu(ScreenExt *app, int kind, int x, int y)
 
         for (unsigned i = 0; i < MAX_CHOICES && choice_values[kind][i]; ++i) {
             unsigned last = i + 1 == MAX_CHOICES || !choice_values[kind][i + 1];
+            const char *label = choice_values[kind][i];
+            size_t label_bytes = strlen(label) + 1;
 
             choices.items[i].flags = (last ? 0x80 : 0) | (i == app->pending[kind]);
             choices.items[i].submenu = -1;
             choices.items[i].icon_flags = 0x07000021;
             if (check_resolutions && !choice_mode_available(i))
                 choices.items[i].icon_flags |= 1 << 22; /* Faded. */
-            strcpy(choices.items[i].text, choice_values[kind][i]);
+            if (label_bytes > sizeof(choices.items[i].text)) {
+                int indirect[3] = {(int)label, -1, (int)label_bytes};
+
+                choices.items[i].icon_flags |= 1 << 8;
+                memcpy(choices.items[i].text, indirect, sizeof(indirect));
+            } else {
+                memcpy(choices.items[i].text, label, label_bytes);
+            }
         }
         r.r[1] = (int)&choices;
     }
