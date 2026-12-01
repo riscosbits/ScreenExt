@@ -1,8 +1,8 @@
 ScreenExt 0.5.1 installation guide
 =================================
 
-This package updates startup with !!!ScrnExt and uses the ScreenExt 0.5
-executable and modules. The Info box therefore reports version 0.5.
+This package uses !!!ScrnExt to load the patched modules. The Info box
+reports version 0.5.1.
 
 Before you install
 ------------------
