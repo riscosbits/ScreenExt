@@ -288,7 +288,7 @@ static int select_mode(int mode[MODE_WORDS])
 
 typedef enum { POLL_FAILED, POLL_QUIT, POLL_READY, POLL_TOGGLE, POLL_APPLY } PollResult;
 
-enum { CHOICES_WIDTH = 592, CHOICES_HEIGHT = 344, MENU_ROW_HEIGHT = 44 };
+enum { CHOICES_WIDTH = 592, CHOICES_HEIGHT = 344, MENU_ROW_HEIGHT = 44, MENU_INDIRECT_TITLE = 1 << 8 };
 
 static void ext_error(const char *message);
 
@@ -304,10 +304,13 @@ static int wimp_block(int swi, void *block)
 
 static int ext_window(const char *title, int width, int height, unsigned flags)
 {
+    /* Keep the native grey title even while Choices owns the caret. */
+    static const unsigned char colours[] = {7, 2, 7, 1, 3, 1, 2, 0};
     int def[22] = {0};
 
     def[2] = width; def[3] = height; def[6] = -1;
-    def[7] = (int)flags; def[8] = 0x01070207;
+    def[7] = (int)flags;
+    memcpy(def + 8, colours, sizeof(colours));
     def[11] = -height; def[12] = width; def[14] = 0x10d;
     def[16] = 1; def[18] = (int)title; def[19] = -1; def[20] = (int)strlen(title) + 1;
     return wimp_block(WIMP_CREATE_WINDOW, def);
@@ -481,13 +484,18 @@ static void ext_menu(ScreenExt *app, int kind, int x, int y)
         r.r[1] = (int)&root;
     } else {
         int check_resolutions = kind == RESOLUTION && has_lab_module("BCMVideo", "snapshot direct choices");
+        const char *title = choice_labels[kind];
+        int title_data[3] = {(int)title, -1, (int)strlen(title) + 1};
 
+        memcpy(choices.title, title_data, sizeof(title_data));
         for (unsigned i = 0; i < MAX_CHOICES && choice_values[kind][i]; ++i) {
             unsigned last = i + 1 == MAX_CHOICES || !choice_values[kind][i + 1];
             const char *label = choice_values[kind][i];
             size_t label_bytes = strlen(label) + 1;
 
             choices.items[i].flags = (last ? 0x80 : 0) | (i == app->pending[kind]);
+            if (i == 0)
+                choices.items[i].flags |= MENU_INDIRECT_TITLE;
             choices.items[i].submenu = -1;
             choices.items[i].icon_flags = 0x07000021;
             if (check_resolutions && !choice_mode_available(i))
