@@ -32,7 +32,9 @@ On the Pi, check that the SD card's `config.txt` contains `max_framebuffers=2` a
 
 ## Hardware validation
 
-The last verified build used a Pi 4B with the stock ROM and RAM-loaded modules. At 1440 × 900 with Extend Left, the native test moved a stock Filer window across the displays while HDMI1 held its 1920 × 1080 at 60 Hz signal. The ten-minute soak used three verified DMA buffers in RGB mode and released HDMI1 at the end.
+The earlier Pi 4B test used the stock 5.31 ROM and RAM-loaded modules. At 1440 × 900 with Extend Left, the native test moved a stock Filer window across the displays while HDMI1 held its 1920 × 1080 at 60 Hz signal. The ten-minute soak used three verified DMA buffers in RGB mode and released HDMI1 at the end.
+
+The official Pi 5.30 stable ROM also passed on a spare SD card with the same patched modules. Both HDMI outputs held 1920 × 1080 at 60 Hz during the 3840 × 1080 extension. The first complete HDMI1 frame matched firmware readback. Wimp Quit released HDMI1 and restored the original desktop. The next normal restart loaded the same pair and re-armed the startup marker.
 
 The BASIC diagnostics in `tests` are templates for a disposable test directory. Substitute the native directory path and geometry before running them. `ScreenExtCheck` records icon placement, HDMI timing and claim release. `ScreenExtPlace` exercises native window placement and title-bar dragging.
 

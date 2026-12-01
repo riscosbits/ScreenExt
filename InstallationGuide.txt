@@ -11,9 +11,22 @@ config/txt.
 
     max_framebuffers=2
 
-The startup loader checks for a compatible stock BCMVideo. The tested
-Pi ROM has BCMVideo 0.63 (05 Jun 2024) at &FC243B84. Keep the Pi's
-normal ROM selection. The app includes the modules it loads into RAM.
+Supported Pi ROMs
+-----------------
+
+The startup loader identifies both stock modules by their contents.
+It recognises these tested combinations.
+
+    RISC OS 5.30 stable
+        BCMVideo 0.62 (08 Apr 2024) and WindowManager 5.87 (22 Apr 2024)
+
+    RISC OS 5.31 development
+        BCMVideo 0.63 (05 Jun 2024) with either WindowManager
+        5.87 (22 Apr 2024) or 5.88 (21 Nov 2026)
+
+All three profiles load the same patched BCMVideo 0.63 and
+WindowManager 5.88 into RAM. Use a desktop mode with 16 million
+colours before starting the extension.
 
 Install
 -------
@@ -67,12 +80,13 @@ What happens at startup
 
 1. Before desktop tasks start, !Boot runs the ScreenExt PreDesk hook.
    The app's PreDesk file sets ScreenExt$BootDir and runs SoftBoot.
-   SoftBoot checks the stock BCMVideo and the patched driver file first.
+   SoftBoot matches both stock modules to a tested pair and checks
+   that the selected module files exist.
    Once those checks pass, it moves SoftArm to SpentA0000000 before
-   checking the graphics driver and loading BCMSoft into RAM.
+   checking the graphics driver and loading the selected BCMVideo.
 
 2. PrepareWimp checks that the patched BCMVideo is active, then loads
-   WimpView into RAM. It records the result in WimpBoot.
+   the selected WindowManager into RAM. It records the result in WimpBoot.
 
 3. In the desktop startup pass, !Boot runs the app from Boot.Tasks.
    The app's !Boot file loads !Sprites22. Its !Run file starts the
@@ -102,9 +116,9 @@ If the startup modules do not load
 ----------------------------------
 
 Check SoftBootLog and WimpBoot inside the installed !ScreenExt. Keep
-the files when reporting a problem. If SoftBootLog reports an
-unrecognised stock BCMVideo, SoftArm stays in place. The loader
-can try again when you boot a compatible ROM.
+the files when reporting a problem. SoftBootLog records both stock
+module signatures and the selected ROM profile. If there is no match,
+SoftArm stays in place and the loader can try again on a compatible ROM.
 
 If startup gets as far as consuming SoftArm and stops before the
 desktop can re-arm it, the following boot skips the early module load.

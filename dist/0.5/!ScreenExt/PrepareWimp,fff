@@ -1,14 +1,24 @@
-10 REM PreDesk: only the alternate BCMVideo ROM can activate the trial Wimp.
+10 REM PreDesk: load the WindowManager selected by the successful BCMVideo handoff.
 20 root$="<ScreenExt$BootDir>."
 30 log%=0:ON ERROR IF log% THEN PROCreport("Error: "+REPORT$):CLOSE#log%:QUIT ELSE QUIT
+31 DIM wimpPath% 16
+32 SYS "XOS_ReadVarVal","ScreenExt$BootWimp",wimpPath%,16,0,3 TO ,,pathLength%;flags%
+33 IF (flags% AND 1) OR pathLength%<1 OR pathLength%>16 THEN QUIT
+37 wimpPath%?pathLength%=13:wimpFile$=$wimpPath%
+38 OSCLI "Set ScreenExt$BootWimp -":IF wimpFile$="-" THEN QUIT
 40 SYS "OS_Module",18,"BCMVideo" TO ,,,module%
 50 IF module%!20=0 THEN QUIT
 60 p%=module%+module%!20:help$=""
 70 WHILE ?p% AND LEN(help$)<120:help$+=CHR$(?p%):p%+=1:ENDWHILE
 80 IF INSTR(help$,"ScreenTwo native pointer lab")=0 THEN QUIT
 90 log%=OPENOUT(root$+"WimpBoot")
-100 OSCLI "RMLoad "+root$+"WimpView"
+100 OSCLI "RMLoad "+root$+wimpFile$
+102 SYS "OS_Module",18,"WindowManager" TO ,,,module%
+104 p%=module%+module%!20:help$=""
+106 WHILE ?p% AND LEN(help$)<120:help$+=CHR$(?p%):p%+=1:ENDWHILE
+108 IF INSTR(help$,"ScreenTwo lab")=0 THEN ERROR 201,"Selected ScreenExt WindowManager is not active"
 110 OSCLI "Set ScreenTwo$PrimaryWidth 3840"
+115 PROCreport("Active "+help$)
 120 PROCreport("DONE: ScreenTwo trial WindowManager loaded")
 130 CLOSE#log%:QUIT
 200 DEF PROCreport(s$)

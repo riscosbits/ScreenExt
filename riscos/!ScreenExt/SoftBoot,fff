@@ -1,6 +1,7 @@
-10 REM One-shot PreDesk BCMVideo handoff on the known stock ROM.
+10 REM Select the tested softload pair before attempting the one-shot PreDesk handoff.
 20 root$="<ScreenExt$BootDir>."
 30 log%=0:f%=0:attempt%=FALSE:ON ERROR PROCrecover:QUIT
+35 OSCLI "Set ScreenExt$BootWimp -"
 40 f%=OPENIN(root$+"SoftArm"):IF f%=0 THEN QUIT
 50 IF EXT#f%<>8 THEN ERROR 201,"Invalid softload trial marker"
 60 token$="":FOR i%=1 TO 8:token$+=CHR$(BGET#f%):NEXT:CLOSE#f%:f%=0
@@ -9,19 +10,25 @@
 100 log%=OPENOUT(root$+"SoftBootLog"):PROCline("Request "+token$)
 102 SYS "Wimp_ReadSysInfo",0 TO tasks%:IF tasks%<>0 THEN ERROR 201,"BCMVideo trial must run before desktop tasks"
 104 stock%=FNmodule("BCMVideo")
-106 IF stock%<>&FC243B84 OR FNhelp(stock%)<>"BCMVideo"+CHR$(9)+"0.63 (05 Jun 2024)" THEN ERROR 201,"Expected the known stock BCMVideo in ROM"
-108 IF FNkind(root$+"BCMSoft")<>1 THEN ERROR 201,"Patched driver file absent"
+105 manager%=FNmodule("WindowManager")
+106 videoSig$=FNromsignature(stock%):wimpSig$=FNromsignature(manager%)
+107 PROCline("Stock BCMVideo signature "+videoSig$):PROCline("Stock WindowManager signature "+wimpSig$)
+108 profile$=FNpair(videoSig$,wimpSig$):IF profile$="" THEN ERROR 201,"No tested ScreenExt pair for the stock ROM modules"
+109 IF FNkind(root$+driverFile$)<>1 OR FNkind(root$+wimpFile$)<>1 THEN ERROR 201,"Selected startup module file absent"
 110 SYS "OS_FSControl",25,root$+"SoftArm",root$+"Spent"+token$
 120 IF FNkind(root$+"SoftArm")<>0 OR FNkind(root$+"Spent"+token$)<>1 THEN ERROR 201,"Could not consume the one-shot trial marker"
 130 PROCline("One-shot marker consumed before driver changes")
+131 PROCline("ROM profile: "+profile$)
+132 PROCline("Stock "+FNhelp(manager%)):PROCline("Selected "+driverFile$+" and "+wimpFile$)
 170 DIM work% 47:p%=(work%+15) AND -16
 180 PROCdriver:PROCscanout
 190 PROCline("Stock BCMVideo active at &"+STR$~stock%)
-200 attempt%=TRUE:OSCLI "RMLoad "+root$+"BCMSoft"
+200 attempt%=TRUE:OSCLI "RMLoad "+root$+driverFile$
 210 live%=FNmodule("BCMVideo")
 220 IF live%=0 OR live%=stock% OR INSTR(FNhelp(live%),"ScreenTwo native pointer lab PSR fix")=0 THEN ERROR 201,"Patched BCMVideo is not active from RAM"
 230 PROCdriver:PROCscanout
 240 PROCline("Patched BCMVideo active in RAM at &"+STR$~live%)
+245 OSCLI "Set ScreenExt$BootWimp "+wimpFile$
 250 PROCline("DONE: BCMVideo softloaded")
 260 CLOSE#log%:QUIT
 300 DEF FNkind(path$)
@@ -68,3 +75,28 @@
 740 LOCAL s$:s$=""
 750 WHILE ?p% AND LEN(s$)<120:s$+=CHR$(?p%):p%+=1:ENDWHILE
 760 =s$
+800 DEF FNromsignature(base%)
+810 REM Match the ROM module length and the OS_CRC of each half, independent of its address.
+820 LOCAL size%,mid%,first%,last%,flags%
+830 IF base%<&FC000004 OR base%>&FC7FFFE4 THEN =""
+840 SYS "XOS_ValidateAddress",base%-4,base%+23 TO ;flags%
+845 IF flags% AND 3 THEN =""
+850 size%=!(base%-4)-4
+852 IF size%<28 OR size%>&100000 OR base%>&FC800000-size% THEN =""
+854 SYS "XOS_ValidateAddress",base%,base%+size%-1 TO ;flags%
+856 IF flags% AND 3 THEN =""
+860 mid%=base%+size% DIV 2
+870 SYS "OS_CRC",0,base%,mid%,1 TO first%
+880 SYS "OS_CRC",0,mid%,base%+size%,1 TO last%
+890 =STR$~size%+"/"+STR$~first%+"/"+STR$~last%
+900 DEF FNpair(video$,manager$)
+910 LOCAL name$,videoSlot$,wimpSlot$
+920 RESTORE 1200
+930 REPEAT
+940 READ name$,videoSlot$,wimpSlot$,driverFile$,wimpFile$
+950 UNTIL name$="" OR (video$=videoSlot$ AND manager$=wimpSlot$)
+960 =name$
+1200 DATA "Pi 5.31 with April 2024 Wimp","37A4/ECC7/2AE1","20B48/283F/F752","BCMSoft","WimpView"
+1210 DATA "Pi 5.31 with November 2026 Wimp","37A4/ECC7/2AE1","20C80/694/234A","BCMSoft","WimpView"
+1220 DATA "Pi 5.30 stable","3760/59E5/4754","20B48/283F/1964","BCMSoft","WimpView"
+1230 DATA "","","","",""
