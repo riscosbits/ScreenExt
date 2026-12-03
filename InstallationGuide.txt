@@ -1,8 +1,8 @@
-ScreenExt 0.5.3 resolution trial installation guide
-==================================================
+ScreenExt 0.5.3 installation guide
+==================================
 
 This package uses !!!ScrnExt to load the patched modules. The Info box
-reports version 0.5.3 trial. Keep the packaged executable and patched
+reports version 0.5.3. Keep the packaged executable and patched
 modules together.
 
 Before you install
@@ -79,13 +79,13 @@ that mode. The resolution must also support the extended desktop
 layout. HDMI1 uses its startup signal timing and scales the extension
 to fit.
 
-This trial adds 1920 x 1200 and 2048 x 1152 in Choices. Both modes
+Version 0.5.3 adds 1920 x 1200 and 2048 x 1152 in Choices. Both modes
 extended and released HDMI1 on the main 5.31 card while HDMI1 kept
 its 1920 x 1080 startup signal. The 1920 x 1200 viewport had side
 bars at that timing because the aspect ratio was preserved.
 
 If a mode is greyed out, check that the primary monitor's EDID or MDF
-offers it in 16 million colours. The largest choice in the trial is
+offers it in 16 million colours. The largest choice in version 0.5.3 is
 2048 x 1152 per side.
 
 What goes where
