@@ -20,7 +20,7 @@ Set C$Path <Compiler$Dir>.Export.APCS-32.Lib.CLib.
 Set C$LibRoot C:
 """
 build_outputs = (
-    "SSWide/BuildDone,ffd", "SSWide/ScreenExt,ff8", "SSWide/CropResult,ffd",
+    "SSWide/BuildDone,ffd", "SSWide/ScreenExt,ff8", "SSWide/CropResult,ffd", "SSWide/ModeResult,ffd",
     "WimpPiExt/WimpView,ffa", "WimpLabExt/WimpView,ffa",
     "WimpPiExt/o/Wimp", "WimpLabExt/o/Wimp",
     "BCMExt/BCMVideo,ffa", "BCMExt/o/BCMVideo", "BCMExt/PolicyTest,ffd",
@@ -53,6 +53,10 @@ def stage(hostfs):
     crop_test = (b"#define main wideview_main\n" + (src / "screenext.c").read_bytes() +
                  b"\n#undef main\n" + (tests / "viewport_copy_test.c").read_bytes())
     put(wide / "c" / "CropCheck", crop_test)
+    mode_test = (b"#define main wideview_main\n#define _kernel_swi_c mode_test_swi_c\n" +
+                 (src / "screenext.c").read_bytes() + b"\n#undef main\n#undef _kernel_swi_c\n" +
+                 (tests / "mode_choice_test.c").read_bytes())
+    put(wide / "c" / "ModeCheck", mode_test)
     for name in ("module", "platform", "probe", "surface"):
         put(output / "c" / name, (src / f"{name}.c").read_bytes())
     put(output / "s" / "dmacopy", (src / "dmacopy.s").read_bytes())
@@ -66,6 +70,8 @@ def stage(hostfs):
 cc -IC: -c99 -strict -Otime -o ScreenExt c.screenext c.client c.surface c.loader c.probe
 cc -IC: -c99 -strict -Otime -o CropCheck c.CropCheck c.client c.surface c.loader c.probe
 Run CropCheck {{ > {native}SSWide.CropResult }}
+cc -IC: -c99 -strict -Otime -o ModeCheck c.ModeCheck c.client c.surface c.loader c.probe
+Run ModeCheck {{ > {native}SSWide.ModeResult }}
 Obey {native}WimpPiExt.BuildWimp
 Obey {native}WimpLabExt.BuildWimp
 Obey {native}BCMExt.Build
@@ -90,6 +96,7 @@ def package(hostfs, destination):
         raise ValueError("The native build did not complete")
     checks = (
         ("SSWide/CropResult,ffd", b"PASS: native red, green and blue"),
+        ("SSWide/ModeResult,ffd", b"PASS: MDF rate fallback"),
         ("BCMExt/PolicyTest,ffd", b"PASS"),
         ("SSExtOutput/CoreResult,ffd", b"SecondScreen core tests passed"),
         ("SSExtOutput/MarkResult,ffd", b"HDMI1 guard, DMA buffers, pixel readback, full-screen updates and cleanup passed"),

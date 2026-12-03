@@ -1,8 +1,8 @@
-ScreenExt 0.5.1 installation guide
+ScreenExt 0.5.2 installation guide
 =================================
 
 This package uses !!!ScrnExt to load the patched modules. The Info box
-reports version 0.5.1.
+reports version 0.5.2.
 
 Before you install
 ------------------
@@ -66,6 +66,24 @@ is on the primary screen. Both screens gives one continuous iconbar.
 Set applies changes for the session. Save keeps them for future runs.
 HDMI1 must be free when you start the extension. Stop ScreenTwo
 mirroring or SimplPres Presenter Mode before claiming HDMI1.
+
+Monitor settings and refresh rates
+----------------------------------
+
+ScreenExt uses the desktop modes available in RISC OS, whether they
+come from EDID or a Monitor Definition File (MDF). You can keep your
+existing MDF selected. With the desktop already at the resolution
+chosen in ScreenExt, extension uses the current refresh rate.
+
+When you choose a different desktop resolution, ScreenExt prefers
+60 Hz and falls back to the highest refresh rate RISC OS offers for
+that mode. The resolution must also support the extended desktop
+layout. HDMI1 uses its startup signal timing and scales the extension
+to fit.
+
+The MDF update was tested with the Generic MDF at 1920 x 1080, 30 Hz.
+If a resolution is greyed out, check that the active monitor settings
+offer it in 16 million colours and that ScreenExt can extend it.
 
 What goes where
 ---------------

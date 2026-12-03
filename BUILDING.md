@@ -14,7 +14,7 @@ Run the generated build script in the RISC OS command line.
 *Obey HostFS::HostFS.$.SSExtBuild
 ```
 
-This builds ScreenExt, SecondScreen and the patched BCMVideo and WindowManager modules. It runs the viewport copy and colour checks, the BCMVideo mode and pointer policy tests and the SecondScreen core and firmware mock tests. The test receipts appear in `SSWide`, `BCMExt` and `SSExtOutput` in HostFS.
+This builds ScreenExt, SecondScreen and the patched BCMVideo and WindowManager modules. It runs the viewport copy, colour and MDF refresh-rate checks, the BCMVideo mode and pointer policy tests, and the SecondScreen core and firmware mock tests. The test receipts appear in `SSWide`, `BCMExt` and `SSExtOutput` in HostFS.
 
 Package the result on the host.
 

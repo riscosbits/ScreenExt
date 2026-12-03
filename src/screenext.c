@@ -210,14 +210,28 @@ static int check_mode(int candidate[MODE_WORDS])
     return !error && !carry;
 }
 
-static int choice_mode_available(unsigned resolution)
+static int check_choice_mode(const Screen *screen, int mode[MODE_WORDS])
+{
+    int wide[MODE_WORDS];
+
+    return check_mode(mode) && extended_selector(screen, screen->width, mode, wide) && check_mode(wide);
+}
+
+static int choose_resolution_mode(unsigned resolution, const int *current, int mode[MODE_WORDS])
 {
     unsigned width = choice_modes[resolution][0], height = choice_modes[resolution][1];
     Screen screen = {width, height, 5, 0};
-    int mode[MODE_WORDS] = {1, (int)width, (int)height, 5, 60, 4, 1, 5, 1, -1};
-    int wide[MODE_WORDS];
+    const int preferred[MODE_WORDS] = {1, (int)width, (int)height, 5, 60, 4, 1, 5, 1, -1};
 
-    return check_mode(mode) && extended_selector(&screen, width, mode, wide) && check_mode(wide);
+    if (current && current[1] == (int)width && current[2] == (int)height && current[3] == 5) {
+        memcpy(mode, current, sizeof(preferred));
+        return check_choice_mode(&screen, mode);
+    }
+    memcpy(mode, preferred, sizeof(preferred));
+    if (check_choice_mode(&screen, mode))
+        return 1;
+    mode[4] = -1; /* Ask RISC OS for the highest rate offered by the active monitor settings. */
+    return check_choice_mode(&screen, mode);
 }
 
 static void load_choices(ScreenExt *app)
@@ -331,7 +345,7 @@ static int ext_info(void)
     static const char title[] = "About this program";
     static const char *const labels[] = {"Name", "Purpose", "Author", "Version"};
     static const char *const values[] = {
-        "ScreenExt", "Extend the desktop to HDMI1", "ScreenExt project", "0.5.1 (01-Dec-2026)"
+        "ScreenExt", "Extend the desktop to HDMI1", "ScreenExt project", "0.5.2 (03-Dec-2026)"
     };
     int def[22] = {0};
     int window;
@@ -486,6 +500,8 @@ static void ext_menu(ScreenExt *app, int kind, int x, int y)
         int check_resolutions = kind == RESOLUTION && has_lab_module("BCMVideo", "snapshot direct choices");
         const char *title = choice_labels[kind];
         int title_data[3] = {(int)title, -1, (int)strlen(title) + 1};
+        int current_mode[MODE_WORDS] = {0}, choice[MODE_WORDS];
+        const int *current = check_resolutions && read_selector(current_mode) ? current_mode : NULL;
 
         memcpy(choices.title, title_data, sizeof(title_data));
         for (unsigned i = 0; i < MAX_CHOICES && choice_values[kind][i]; ++i) {
@@ -498,7 +514,7 @@ static void ext_menu(ScreenExt *app, int kind, int x, int y)
                 choices.items[i].flags |= MENU_INDIRECT_TITLE;
             choices.items[i].submenu = -1;
             choices.items[i].icon_flags = 0x07000021;
-            if (check_resolutions && !choice_mode_available(i))
+            if (check_resolutions && !choose_resolution_mode(i, current, choice))
                 choices.items[i].icon_flags |= 1 << 22; /* Faded. */
             if (label_bytes > sizeof(choices.items[i].text)) {
                 int indirect[3] = {(int)label, -1, (int)label_bytes};
@@ -1125,14 +1141,13 @@ static int run_viewport(int argc, char **argv, ScreenExt *app)
             goto finish;
         }
         if (original.width != columns || original.height != target_rows) {
-            char command[64];
-
-            snprintf(command, sizeof(command), "WimpMode X%u Y%u C16M EX1 EY1 F60", columns, target_rows);
-            r.r[0] = (int)command;
+            int choice[MODE_WORDS];
+            if (!choose_resolution_mode(app->selected[RESOLUTION], restore_mode, choice)) {
+                app->failure = "The current monitor settings cannot use this desktop resolution for ScreenExt.";
+                goto finish;
+            }
             changed = 1;
-            error = _kernel_swi(OS_CLI | X_SWI, &r, &r);
-            log_error("Select requested primary desktop mode", error);
-            if (error || !read_screen(&initial) || !check_range(&initial) ||
+            if (!select_mode(choice) || !read_screen(&initial) || !check_range(&initial) ||
                 initial.width != columns || initial.height != target_rows) {
                 app->failure = "The primary display rejected the chosen desktop resolution.";
                 goto finish;
