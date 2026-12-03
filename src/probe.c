@@ -20,7 +20,7 @@ int ss_supported_board(uint32_t board)
 {
     uint32_t model = (board >> 4) & 255;
     return (board & (1u << 23)) && ((board >> 12) & 15) == 3 &&
-           (model == 0x11 || model == 0x14);
+           (model == 0x11 || model == 0x13 || model == 0x14);
 }
 
 int ss_probe(SsProbe *probe, SsPropertyCall call, void *opaque)

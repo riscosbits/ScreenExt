@@ -35,6 +35,8 @@ static void probe_cases(void)
     assert(probe.board == mock.board && probe.firmware == 123 && probe.count == 2);
     mock.board = 0xa03140;
     assert(ss_probe(&probe, firmware, &mock));
+    mock.board = 0xc03130;
+    assert(ss_probe(&probe, firmware, &mock));
     mock.first = 7;
     mock.second = 2;
     assert(!ss_probe(&probe, firmware, &mock));

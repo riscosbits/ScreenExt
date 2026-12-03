@@ -1,17 +1,17 @@
-ScreenExt 0.5.3 installation guide
+ScreenExt 0.5.4 installation guide
 ==================================
 
 This package uses !!!ScrnExt to load the patched modules. The Info box
-reports version 0.5.3. Keep the packaged executable and patched
+reports version 0.5.4. Keep the packaged executable and patched
 modules together.
 
 Before you install
 ------------------
 
-ScreenExt extends the RISC OS desktop onto HDMI1 on a Raspberry Pi 4.
-Connect both monitors before starting the Pi. The SD card's config.txt
-needs the following setting. In the RISC OS Filer the file appears as
-config/txt.
+ScreenExt extends the RISC OS desktop onto HDMI1 on a Raspberry Pi 4
+or Pi 400. Connect both monitors before starting the Pi. The SD card's
+config.txt needs the following setting. In the RISC OS Filer the file
+appears as config/txt.
 
     max_framebuffers=2
 
@@ -36,6 +36,12 @@ The 0.5.2 startup was verified on a Pi 4 with the 5.30 stable
 ROM and the 5.31 profile with the November 2026 WindowManager. Both
 tests used a normal restart and verified 1920 x 1080 at 60 Hz on
 each output, extension to 3840 x 1080 and clean release of HDMI1.
+
+Pi 400 support was verified with the 5.31 November 2026 WindowManager
+profile. The desktop extended to 3840 x 1080 in 16 million colours.
+The first HDMI1 frame matched firmware readback. Stopping the extension
+released HDMI1 and restored the 1920 x 1080 desktop. Both outputs kept
+their startup signal timings.
 
 Install
 -------
@@ -85,8 +91,7 @@ its 1920 x 1080 startup signal. The 1920 x 1200 viewport had side
 bars at that timing because the aspect ratio was preserved.
 
 If a mode is greyed out, check that the primary monitor's EDID or MDF
-offers it in 16 million colours. The largest choice in version 0.5.3 is
-2048 x 1152 per side.
+offers it in 16 million colours. The largest choice is 2048 x 1152 per side.
 
 What goes where
 ---------------

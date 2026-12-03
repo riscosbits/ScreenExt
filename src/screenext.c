@@ -362,7 +362,7 @@ static int ext_info(void)
     static const char title[] = "About this program";
     static const char *const labels[] = {"Name", "Purpose", "Author", "Version"};
     static const char *const values[] = {
-        "ScreenExt", "Extend the desktop to HDMI1", "ScreenExt project", "0.5.3 (03-Dec-2026)"
+        "ScreenExt", "Extend the desktop to HDMI1", "ScreenExt project", "0.5.4 (03-Dec-2026)"
     };
     int def[22] = {0};
     int window;
