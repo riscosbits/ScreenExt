@@ -59,7 +59,7 @@ def stage(snapshot=False):
     replace_once(target / "VersionASM", 'Module_HelpVersion      SETS    "0.63 (05 Jun 2024)"',
                  'Module_HelpVersion      SETS    "0.63 (05 Jun 2024) ScreenTwo native pointer lab PSR fix"')
     if snapshot:
-        replace_once(target / "VersionASM", 'PSR fix"', 'PSR fix ScreenExt snapshot direct choices sized"')
+        replace_once(target / "VersionASM", 'PSR fix"', 'PSR fix ScreenExt snapshot direct choices sized larger viewports"')
         replace_once(driver, "        STR     r0, mbyoff\n\n        mov     r0, sp\n",
                      "        STR     r0, mbyoff\n        BL      ScreenExtModeOffset\n\n        mov     r0, sp\n")
         replace_once(driver, "        MOV     r4, #0 ; X offset\n", "        LDR     r4, mbxoff ; X offset\n")

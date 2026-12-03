@@ -341,8 +341,10 @@ _kernel_oserror *module_swi(int reason, _kernel_swi_regs *r, void *pw)
     if (reason < 0 || reason > 16)
         return error_BAD_SWI;
     if (reason == 0) {
-        if ((uint32_t)r->r[0] == SS_STATUS_SIZED_SNAPSHOT)
+        if ((uint32_t)r->r[0] == SS_STATUS_SIZED_SNAPSHOT) {
             r->r[5] = (int)SS_STATUS_SIZED_SNAPSHOT;
+            r->r[6] = (int)SS_STATUS_LARGE_VIEWPORT;
+        }
         r->r[0] = 1; /* ABI version */
         r->r[1] = ws->cleanup_failed ? 3 : ws->output.failed ? 2 : ws->owner ? 1 : 0;
         r->r[2] = (int)ws->output.last_command;

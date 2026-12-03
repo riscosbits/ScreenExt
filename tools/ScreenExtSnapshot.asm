@@ -3,7 +3,7 @@
 ; R2=4 checks the direct path. R2=5 checks the canvas in R3 (height:width).
 ; Source, dimensions and strides come from the verified desktop mode.
 ScreenExtRenderCode * &53455854
-ScreenExtMaxBytes   * 1920*4*1080
+ScreenExtMaxBytes   * 2048*4*1152 ; Largest viewport accepted by ScreenTwoModeSize.
 
 ScreenExtCapture ROUT
         TEQ     r2,#0

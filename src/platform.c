@@ -635,9 +635,17 @@ int ss_output_open_routed(SsOutput *out,void *private_word)
     return open_output(out, private_word, 0, 0, 1, DMA_BULK_BYTES, 0, 0);
 }
 
+static int viewport_size_supported(unsigned width, unsigned height)
+{
+    return width && height && !(width & 31u) &&
+           ((width <= 1920 && height <= 1080) ||
+            (width == 1920 && height == 1200) ||
+            (width == 2048 && height == 1152));
+}
+
 int ss_output_open_viewport(SsOutput *out, void *private_word, unsigned width, unsigned height)
 {
-    if ((width || height) && (!width || !height || (width & 31u) || width > 1920 || height > 1080))
+    if ((width || height) && !viewport_size_supported(width, height))
         return 0;
     if (!open_output(out, private_word, 0, 0, 1, VIEWPORT_BULK_BYTES, width, height))
         return 0;
@@ -1056,7 +1064,7 @@ static unsigned inactive_viewport_bank(const SsOutput *out)
 
 static int snapshot_canvas_matches(const SsOutput *out)
 {
-    if (out->width > 1920 || out->height > 1080 || out->pitch != out->width * 4u)
+    if (!viewport_size_supported(out->width, out->height) || out->pitch != out->width * 4u)
         return 0;
     if (driver_snapshot(5, (out->height << 16) | out->width, NULL))
         return 1;

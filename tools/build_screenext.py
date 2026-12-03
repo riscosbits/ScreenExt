@@ -62,7 +62,7 @@ def stage(hostfs):
     put(output / "s" / "dmacopy", (src / "dmacopy.s").read_bytes())
     module_header = (src / "modhead.cmhg").read_text(encoding="ascii").encode("ascii")
     standard, swis = module_header.split(b"#ifdef SS_SWI_CHUNK\n", 1)
-    put(output / "cmhg" / "modhead", standard + swis.replace(b"SS_SWI_CHUNK", b"5FF80").replace(b"#endif\n", b""))
+    put(output / "cmhg" / "modhead", standard + swis.replace(b"SS_SWI_CHUNK", b"0x5FF80").replace(b"#endif\n", b""))
     put(output / "c" / "CoreTest", (tests / "core_test.c").read_bytes())
     put(output / "c" / "MarkTest", (tests / "marker_test.c").read_bytes())
 
@@ -109,6 +109,8 @@ def package(hostfs, destination):
     module = (hostfs / "SSExtOutput/SecondScreen,ffa").read_bytes()
     if b"snapshot direct choices sized" not in driver or b"left layout iconbar span" not in wimp or b"SnapshotStep" not in module:
         raise ValueError("The native modules did not match the ScreenExt build")
+    if unpack_from("<I", module, 28)[0] != 0x5FF80:
+        raise ValueError("SecondScreen was built with an incorrect SWI base")
     pack_into("<I", driver, 8, unpack_from("<I", driver, 8)[0] & ~(1 << 31))
     files = {path.name: path.read_bytes() for path in resources.iterdir() if path.is_file()}
     if "!Sprites22,ff9" not in files:

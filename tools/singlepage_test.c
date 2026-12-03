@@ -11,6 +11,9 @@ int main(void)
         /* depth, physical width, physical height, additional stride, old height, result */
         {32, 1920, 1080, 7680, 2160, 1080},
         {32, 1920, 1080, 7680, 1080, 1080},
+        {32, 1920, 1200, 7680, 2400, 1200},
+        {32, 2048, 1152, 8192, 2304, 1152},
+        {32, 2048, 1200, 8192, 2400, 2400},
         {32, 1440, 900, 5760, 1800, 900},
         {32, 1280, 1024, 5120, 2048, 1024},
         {32, 1280, 720, 5120, 1440, 720},
@@ -33,6 +36,9 @@ int main(void)
     }
     puts("PASS: native BCMVideo height policy");
     if (!test_software_pointer(3840, 1920, 1080, 15360) ||
+        !test_software_pointer(3840, 1920, 1200, 15360) ||
+        !test_software_pointer(4096, 2048, 1152, 16384) ||
+        test_software_pointer(4096, 2048, 1200, 16384) ||
         !test_software_pointer(2880, 1440, 900, 11520) ||
         !test_software_pointer(2560, 1280, 1024, 10240) ||
         !test_software_pointer(2560, 1280, 720, 10240) ||

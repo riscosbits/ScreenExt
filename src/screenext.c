@@ -54,16 +54,33 @@ typedef struct {
 
 static FILE *log_file;
 
-enum { COLOUR, RESOLUTION, DIRECTION, ICONBAR, CHOICE_FIELDS, MAX_CHOICES = 5, ROOT_MENU = -1, NO_MENU = -2 };
+enum { COLOUR, RESOLUTION, DIRECTION, ICONBAR, CHOICE_FIELDS, MAX_CHOICES = 7, ROOT_MENU = -1, NO_MENU = -2 };
 enum { MENU_INFO, MENU_HELP, MENU_CHOICES, MENU_QUIT, MENU_ITEMS };
 enum { CHOICE_DEFAULT, CHOICE_CANCEL, CHOICE_SAVE, CHOICE_SET, CHOICE_ACTIONS };
 static const unsigned default_choices[CHOICE_FIELDS] = {0};
 static const char *const choice_labels[] = {"HDMI1 colour order", "Desktop resolution", "Extend", "Iconbar"};
 static const char *const choice_values[][MAX_CHOICES] = {
-    {"RGB", "BRG"}, {"1920 x 1080", "1440 x 900", "1280 x 1024", "1280 x 720", "1024 x 768"},
+    {"RGB", "BRG"}, {"1920 x 1080", "1440 x 900", "1280 x 1024", "1280 x 720", "1024 x 768",
+                     "1920 x 1200", "2048 x 1152"},
     {"Right", "Left"}, {"Primary screen", "Both screens"}
 };
-static const unsigned choice_modes[][2] = {{1920, 1080}, {1440, 900}, {1280, 1024}, {1280, 720}, {1024, 768}};
+static const unsigned choice_modes[][2] = {
+    {1920, 1080}, {1440, 900}, {1280, 1024}, {1280, 720}, {1024, 768},
+    {1920, 1200}, {2048, 1152}
+};
+
+static unsigned menu_choice_index(unsigned field, unsigned row)
+{
+    /* Keep the original resolution indices for Choices files. */
+    static const unsigned resolution_order[] = {6, 5, 0, 1, 2, 3, 4};
+
+    return field == RESOLUTION ? resolution_order[row] : row;
+}
+
+static int needs_large_viewport(unsigned width, unsigned height)
+{
+    return width > FULL_COLUMNS || height > FULL_ROWS;
+}
 
 typedef struct {
     int icon, quit, menu, menu_handle, menu_x, menu_y, restore_failed, apply, trial_choices, save_settings;
@@ -345,7 +362,7 @@ static int ext_info(void)
     static const char title[] = "About this program";
     static const char *const labels[] = {"Name", "Purpose", "Author", "Version"};
     static const char *const values[] = {
-        "ScreenExt", "Extend the desktop to HDMI1", "ScreenExt project", "0.5.2 (03-Dec-2026)"
+        "ScreenExt", "Extend the desktop to HDMI1", "ScreenExt project", "0.5.3 trial (03-Dec-2026)"
     };
     int def[22] = {0};
     int window;
@@ -498,23 +515,31 @@ static void ext_menu(ScreenExt *app, int kind, int x, int y)
         r.r[1] = (int)&root;
     } else {
         int check_resolutions = kind == RESOLUTION && has_lab_module("BCMVideo", "snapshot direct choices");
+        int large_viewports = check_resolutions && has_lab_module("BCMVideo", "larger viewports");
         const char *title = choice_labels[kind];
         int title_data[3] = {(int)title, -1, (int)strlen(title) + 1};
         int current_mode[MODE_WORDS] = {0}, choice[MODE_WORDS];
         const int *current = check_resolutions && read_selector(current_mode) ? current_mode : NULL;
 
         memcpy(choices.title, title_data, sizeof(title_data));
-        for (unsigned i = 0; i < MAX_CHOICES && choice_values[kind][i]; ++i) {
-            unsigned last = i + 1 == MAX_CHOICES || !choice_values[kind][i + 1];
-            const char *label = choice_values[kind][i];
-            size_t label_bytes = strlen(label) + 1;
+        for (unsigned i = 0; i < MAX_CHOICES; ++i) {
+            unsigned index = menu_choice_index((unsigned)kind, i);
+            const char *label = choice_values[kind][index];
+            unsigned last = i + 1 == MAX_CHOICES ||
+                            !choice_values[kind][menu_choice_index((unsigned)kind, i + 1)];
+            size_t label_bytes;
 
-            choices.items[i].flags = (last ? 0x80 : 0) | (i == app->pending[kind]);
+            if (!label)
+                break;
+            label_bytes = strlen(label) + 1;
+            choices.items[i].flags = (last ? 0x80 : 0) | (index == app->pending[kind]);
             if (i == 0)
                 choices.items[i].flags |= MENU_INDIRECT_TITLE;
             choices.items[i].submenu = -1;
             choices.items[i].icon_flags = 0x07000021;
-            if (check_resolutions && !choose_resolution_mode(i, current, choice))
+            if (kind == RESOLUTION &&
+                ((!large_viewports && needs_large_viewport(choice_modes[index][0], choice_modes[index][1])) ||
+                 (check_resolutions && !choose_resolution_mode(index, current, choice))))
                 choices.items[i].icon_flags |= 1 << 22; /* Faded. */
             if (label_bytes > sizeof(choices.items[i].text)) {
                 int indirect[3] = {(int)label, -1, (int)label_bytes};
@@ -693,9 +718,13 @@ static PollResult poll_viewport(ScreenExt *app, unsigned due, int running,
         } else if (menu == ROOT_MENU && block[0] == MENU_QUIT) {
             app->quit = 1;
             return POLL_QUIT;
-        } else if (menu >= 0 && (unsigned)block[0] < MAX_CHOICES && choice_values[menu][block[0]]) {
-            app->pending[menu] = (unsigned)block[0];
-            ext_choice_update(app, (unsigned)menu);
+        } else if (menu >= 0 && (unsigned)block[0] < MAX_CHOICES) {
+            unsigned index = menu_choice_index((unsigned)menu, (unsigned)block[0]);
+
+            if (choice_values[menu][index]) {
+                app->pending[menu] = index;
+                ext_choice_update(app, (unsigned)menu);
+            }
         }
         if (adjust)
             ext_menu(app, menu, app->menu_x, app->menu_y);
@@ -724,7 +753,7 @@ static int display_is_free(ScreenExt *app)
     return !owner && state == SS_MONITOR_READY;
 }
 
-static const char *ext_load_output(const char *directory)
+static const char *ext_load_output(const char *directory, int large_viewport)
 {
     _kernel_swi_regs r = {{0}};
     _kernel_oserror *error;
@@ -735,7 +764,8 @@ static const char *ext_load_output(const char *directory)
         r.r[0] = (int)SS_STATUS_SIZED_SNAPSHOT;
         if (_kernel_swi(status, &r, &r) || r.r[0] != 1 || r.r[1] != 0 || r.r[3])
             return "HDMI1 is in use. Stop screen mirroring or Presenter Mode first.";
-        if ((uint32_t)r.r[4] == SS_CLAIM_SIZED_VIEWPORT && (uint32_t)r.r[5] == SS_STATUS_SIZED_SNAPSHOT)
+        if ((uint32_t)r.r[4] == SS_CLAIM_SIZED_VIEWPORT && (uint32_t)r.r[5] == SS_STATUS_SIZED_SNAPSHOT &&
+            (!large_viewport || (uint32_t)r.r[6] == SS_STATUS_LARGE_VIEWPORT))
             return NULL;
     } else if (!ss_module_supported()) {
         return "This Pi does not support the SecondScreen output.";
@@ -1119,8 +1149,14 @@ static int run_viewport(int argc, char **argv, ScreenExt *app)
         goto finish;
     }
     if (app) {
-        const char *load_error = ext_load_output(app->directory);
+        int large_viewport = needs_large_viewport(columns, target_rows);
+        const char *load_error;
 
+        if (large_viewport && !has_lab_module("BCMVideo", "larger viewports")) {
+            app->failure = "This resolution needs the updated ScreenExt BCMVideo module.";
+            goto finish;
+        }
+        load_error = ext_load_output(app->directory, large_viewport);
         if (load_error) {
             fprintf(log_file, "%s\n", load_error);
             app->failure = "HDMI1 could not be opened. Check that ScreenTwo mirroring or Presenter Mode is off.";
@@ -1407,7 +1443,7 @@ static int run_viewport(int argc, char **argv, ScreenExt *app)
                 fprintf(log_file, "Hardware captured each complete viewport %s.\n",
                         direct_buffers ? "directly into an HDMI1 buffer" : "before upload");
             fprintf(log_file, "First full %s frame matched firmware readback.\n",
-                    columns == FULL_COLUMNS ? "1080p" : "viewport");
+                    columns == FULL_COLUMNS && target_rows == FULL_ROWS ? "1080p" : "viewport");
             if (app) {
                 if (app->trial_choices && app->save_settings && !save_choices(app)) {
                     fprintf(log_file, "Could not save ScreenExt Choices.\n");

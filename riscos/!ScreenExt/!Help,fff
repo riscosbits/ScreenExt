@@ -8,8 +8,9 @@ Real Filer and application windows can be dragged between the screens.
 Standard Wimp errors stay on HDMI0. The desktop backdrop goes to the bottom
 of HDMI1. In Choices, set the same desktop
 resolution on both sides, choose Left or Right and set HDMI1 to RGB or BRG.
-The choices are 1920 x 1080, 1440 x 900, 1280 x 1024, 1280 x 720 and
-1024 x 768. The primary monitor must accept the selected mode.
+The choices are 2048 x 1152, 1920 x 1200, 1920 x 1080, 1440 x 900,
+1280 x 1024, 1280 x 720 and 1024 x 768. The primary monitor must
+accept the selected mode.
 Set Iconbar to Primary screen to keep it on HDMI0, or Both screens
 to use one continuous iconbar across the extended desktop.
 

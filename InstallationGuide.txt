@@ -1,8 +1,9 @@
-ScreenExt 0.5.2 installation guide
-=================================
+ScreenExt 0.5.3 resolution trial installation guide
+==================================================
 
 This package uses !!!ScrnExt to load the patched modules. The Info box
-reports version 0.5.2.
+reports version 0.5.3 trial. Keep the packaged executable and patched
+modules together.
 
 Before you install
 ------------------
@@ -18,7 +19,7 @@ Supported Pi ROMs
 -----------------
 
 The startup loader identifies both stock modules by their contents.
-It recognises these tested combinations.
+It recognises these stock combinations.
 
     RISC OS 5.30 stable
         BCMVideo 0.62 (08 Apr 2024) and WindowManager 5.87 (22 Apr 2024)
@@ -31,7 +32,7 @@ All three profiles load the same patched BCMVideo 0.63 and
 WindowManager 5.88 into RAM. Use a desktop mode with 16 million
 colours before starting the extension.
 
-The !!!ScrnExt startup was verified on a Pi 4 with the 5.30 stable
+The 0.5.2 startup was verified on a Pi 4 with the 5.30 stable
 ROM and the 5.31 profile with the November 2026 WindowManager. Both
 tests used a normal restart and verified 1920 x 1080 at 60 Hz on
 each output, extension to 3840 x 1080 and clean release of HDMI1.
@@ -39,13 +40,10 @@ each output, extension to 3840 x 1080 and clean release of HDMI1.
 Install
 -------
 
-1. Copy the complete !ScreenExt application from the release package.
-   When copying from RPCEmu HostFS, retain the RISC OS file types.
-   The comma suffixes in the download encode the types. HostFS shows
-   the native names. If a file transfer strips types, use this key.
-
-        ,feb  Obey       ,fff  Text      ,ff8  Absolute
-        ,ffa  Module     ,ff9  Sprite    ,ffb  BASIC
+1. Open this ZIP on RISC OS with SparkFS or another extractor that
+   preserves Acorn ZIP filetypes. Copy the complete !ScreenExt folder
+   from the archive. The ZIP stores the original RISC OS filetype for
+   each file in its metadata.
 
 2. Open your existing !Boot application directory and place !ScreenExt
    in Choices.Boot.Tasks. On an ordinary installation the path is
@@ -81,9 +79,14 @@ that mode. The resolution must also support the extended desktop
 layout. HDMI1 uses its startup signal timing and scales the extension
 to fit.
 
-The MDF update was tested with the Generic MDF at 1920 x 1080, 30 Hz.
-If a resolution is greyed out, check that the active monitor settings
-offer it in 16 million colours and that ScreenExt can extend it.
+This trial adds 1920 x 1200 and 2048 x 1152 in Choices. Both modes
+extended and released HDMI1 on the main 5.31 card while HDMI1 kept
+its 1920 x 1080 startup signal. The 1920 x 1200 viewport had side
+bars at that timing because the aspect ratio was preserved.
+
+If a mode is greyed out, check that the primary monitor's EDID or MDF
+offers it in 16 million colours. The largest choice in the trial is
+2048 x 1152 per side.
 
 What goes where
 ---------------
