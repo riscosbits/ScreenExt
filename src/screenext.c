@@ -44,6 +44,8 @@ enum {
     FULL_COLUMNS = 1920,
     FULL_ROWS = 1080,
     CAPTURE_ROWS_PER_POLL = 48,
+    SNAPSHOT_IDLE_INTERVAL = 5, /* Centiseconds between idle capture starts. */
+    SNAPSHOT_MOTION_HOLD = 25,
     MODE_WORD_XRGB = 1 << 14
 };
 
@@ -1061,6 +1063,49 @@ static uint32_t viewport_signature(const SsSurface *frame, unsigned columns)
     return value;
 }
 
+typedef struct {
+    uint32_t signature;
+    unsigned changed_at;
+    int sampled;
+} SnapshotActivity;
+
+static uint32_t snapshot_activity(const Screen *screen, unsigned source_x, unsigned columns)
+{
+    _kernel_swi_regs r = {{0}};
+    int mouse[5];
+    unsigned x_step = columns / 32u, y_step = screen->height / 24u;
+    uint32_t signature = 2166136261u;
+
+    /* Check the HDMI1 viewport only. The pointer also signals a small or
+       newly initiated drag that the grid may not have caught yet. */
+    r.r[1] = (int)mouse;
+    if (!_kernel_swi(WIMP_GET_POINTER | X_SWI, &r, &r)) {
+        for (unsigned i = 0; i < 3; ++i)
+            signature = (signature ^ (uint32_t)mouse[i]) * 16777619u;
+    }
+    for (unsigned y = y_step / 2u; y < screen->height; y += y_step) {
+        const volatile uint32_t *row = (const volatile uint32_t *)(screen->draw + y * screen->pitch);
+
+        for (unsigned x = x_step / 2u; x < columns; x += x_step)
+            signature = (signature ^ row[source_x + x]) * 16777619u;
+    }
+    return signature;
+}
+
+static int snapshot_due(SnapshotActivity *activity, uint32_t signature,
+                        unsigned tick, unsigned previous_start)
+{
+    if (!activity->sampled || signature != activity->signature) {
+        activity->signature = signature;
+        activity->changed_at = tick;
+        activity->sampled = 1;
+    }
+    /* The grid affects cadence only. Always capture a full frame at the
+       idle interval so a change between sample points still gets displayed. */
+    return tick - activity->changed_at < SNAPSHOT_MOTION_HOLD ||
+           tick - previous_start >= SNAPSHOT_IDLE_INTERVAL;
+}
+
 static int run_viewport(int argc, char **argv, ScreenExt *app)
 {
     _kernel_swi_regs r = {{0}};
@@ -1079,6 +1124,8 @@ static int run_viewport(int argc, char **argv, ScreenExt *app)
     unsigned capture_row = 0, frame_started = 0, first_present = 0, max_copy_step = 0, max_upload_step = 0;
     unsigned frame_gaps[16] = {0}, last_frame = 0, worst_gap = 0, warmup_gap = 0, timed_gaps = 0;
     const volatile uint32_t *notify_word = NULL;
+    SnapshotActivity activity = {0};
+    unsigned paced_polls = 0;
     uint32_t previous_signature = 0;
     int async_updates = 0, direct_buffers = 0;
     int left = app && app->selected[DIRECTION], brg = app && app->selected[COLOUR];
@@ -1345,6 +1392,15 @@ static int run_viewport(int argc, char **argv, ScreenExt *app)
             fprintf(log_file, "The active framebuffer allocation changed during the test.\n");
             goto finish;
         }
+        if (snapshot_swi && !uploading && frames > (unsigned)direct_buffers) {
+            unsigned tick = now();
+
+            if (!snapshot_due(&activity, snapshot_activity(&current, source_x, columns), tick, frame_started)) {
+                ++paced_polls;
+                due = tick + 1u;
+                continue;
+            }
+        }
         if (preview)
             paint_marker(&current, initial.width);
         if (!uploading && !snapshot_swi) {
@@ -1518,6 +1574,8 @@ finish:
     }
     if (desktop_live || banded)
         fprintf(log_file, "%u unchanged viewport polls skipped.\n", unchanged);
+    if (paced_polls)
+        fprintf(log_file, "%u snapshot polls deferred during low activity.\n", paced_polls);
     free(frame.pixels);
     if (client.width && !ss_client_close(&client)) {
         fprintf(log_file, "HDMI1 release failed.\n");
