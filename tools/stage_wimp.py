@@ -253,8 +253,8 @@ def apply_desktop_placement(wimp):
                  "        ORR     R14,R14,#ws_open\n        STR     R14,[handle,#w_flags]\n"
                  "        STR     R14,[handle,#w_s2_opened]     ; ws_open makes this word nonzero\n")
     replace_once(windows, "s2_menu_bounds_done\n\n        SUB     cx1,cx1,cx0", """s2_menu_bounds_done
-        ; Centre the first open of ordinary titled top-level windows on the
-        ; primary monitor. Subsequent opens, including drags, keep their position.
+        ; Centre new application windows on the primary monitor.
+        ; Filer viewers choose their own position, including relative to a parent.
         LDR     R14,s2menu_openblock
         TEQ     userblk,R14
         BEQ     s2_new_window_done
@@ -272,6 +272,9 @@ def apply_desktop_placement(wimp):
         LDR     R14,primaryviewport
         TEQ     R14,#0
         BEQ     s2_new_window_done
+        BL      s2_window_owned_by_filer
+        BEQ     s2_new_window_done
+        LDR     R14,primaryviewport
         MOV     cx1,R14
         Push    "R0"
         SUB     R0,x1,x0
@@ -293,6 +296,41 @@ s2_new_window_done
     replace_once(windows, "        BIC     y0,y0,R14\n;\n; check that size is within the specified min/max window size",
                  "        BIC     y0,y0,R14\n        BL      s2_extend_backdrop\n;\n; check that size is within the specified min/max window size")
     replace_once(windows, "\nint_open_window\n", """
+; Return EQ for a window owned by the desktop Filer task.
+s2_window_owned_by_filer ROUT
+        Entry   "R0-R2"
+        LDR     R0,[handle,#w_taskhandle]
+        CMP     R0,#0
+        BLE     %FT90
+        LDR     R1,[wsptr,R0]
+        TEQ     R1,#task_unused
+        BEQ     %FT90
+        LDR     R1,[R1,#task_flagword]
+        MOV     R1,R1,LSR #flag_versionbit
+        ORR     R0,R0,R1,LSL #flag_versionbit
+        SWI     XTaskManager_TaskNameFromHandle
+        BVS     %FT90
+        ADR     R1,s2_filer_name
+10
+        LDRB    R14,[R1],#1
+        CMP     R14,#0
+        BEQ     %FT20
+        LDRB    R2,[R0],#1
+        TEQ     R2,R14
+        EXIT    NE
+        B       %BT10
+20
+        LDRB    R14,[R0]
+        CMP     R14,#32
+        CMPLT   R14,R14
+        EXIT
+90
+        MOV     R0,#0
+        CMP     R0,#1
+        EXIT
+s2_filer_name DCB "Filer",0
+        ALIGN
+
 ; Pinboard reserves an iconbar-height strip across the whole desktop. In
 ; extended mode give its full-width backdrop the real lower screen edge.
 ; The iconbar window remains above it on the primary viewport.

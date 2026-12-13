@@ -39,3 +39,11 @@ The `!!!ScrnExt` startup passed a normal restart on the spare 5.30 stable card a
 The BASIC diagnostics in `tests` are templates for a disposable test directory. Substitute the native directory path and geometry before running them. `ScreenExtCheck` records icon placement, HDMI timing and claim release. `ScreenExtPlace` exercises native window placement and title-bar dragging.
 
 `IconbarCheck` exercises the native RISC OS iconbar geometry in RPCEmu with the ScreenExt Iyonix test WindowManager loaded. Set `@REPORT@` to a writable native path. The test covers both extension directions, switching back to the primary-only bar and returning to a single desktop.
+
+`FilerPlacement` checks the native Filer's requested window coordinates in the
+RPCEmu viewport build. For its 1920 × 1080 test, set `@PRIMARY@` to `1920` OS
+units, set `@SECONDARYLEFT@` to `0` or `1`, and substitute a writable
+`@ROOT@` with `Left` and `Right` subdirectories. Run it as a Wimp task. Move
+the emulator pointer to the pixel coordinates in `AtLeft` and then
+`AtRight` as the files appear. Read the result in `FilerLog`. Remove
+the marker files before a repeat run.

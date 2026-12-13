@@ -1,0 +1,39 @@
+10 REM Open native Filer viewers at explicit positions on both sides of the split.
+20 root$="@ROOT@":primary%=@PRIMARY@:left%=@SECONDARYLEFT@
+30 log%=OPENOUT(root$+".FilerLog"):task%=0
+40 ON ERROR PROCline("ERROR "+STR$(ERL)+" "+REPORT$):GOTO 190
+50 SYS "Wimp_Initialise",310,&4B534154,"Filer placement check",0 TO ,task%
+60 DIM vars% 19,vals% 19,event% 255,point% 19,state% 95
+70 OSCLI "Set ScreenTwo$PrimaryWidth "+STR$(primary%)
+80 OSCLI "Set ScreenTwo$SecondaryLeft "+STR$(left%)
+90 OSCLI "WimpMode X640 Y480 C16M EX1 EY1 F60"
+100 OSCLI "WimpMode X1920 Y1080 C16M EX1 EY1 F60"
+110 !vars%=11:vars%!4=12:vars%!8=4:vars%!12=5:vars%!16=-1
+120 SYS "OS_ReadVduVariables",vars%,vals%
+130 wide%=(!vals%+1)<<vals%!8:high%=(vals%!4+1)<<vals%!12
+140 IF wide%<>2*primary% THEN ERROR 201,"Expected two equal viewports"
+150 first%=FNcheck("Left",primary% DIV 4)
+160 second%=FNcheck("Right",primary%+primary% DIV 4)
+170 IF first% AND second% THEN PROCline("PASS: both Filer windows kept their requested placement") ELSE PROCline("FAIL: one or more Filer windows lost their placement")
+190 IF task% THEN SYS "XWimp_CloseDown",task%,&4B534154
+200 CLOSE#log%:QUIT
+300 DEF FNcheck(leaf$,x%)
+310 LOCAL top%,until%,h%,request%
+320 top%=high%-360
+330 OSCLI "Filer_OpenDir "+root$+"."+leaf$+" "+STR$(x%)+" "+STR$(top%)+" 640 480 -LargeIcons"
+340 until%=TIME+70
+350 REPEAT:SYS "Wimp_PollIdle",0,event%,until%:UNTIL TIME>=until%
+360 x%+=96:top%-=96
+370 request%=OPENOUT(root$+".At"+leaf$)
+375 BPUT#request%,STR$(x%>>vals%!8)+" "+STR$((high%-1-top%)>>vals%!12);:CLOSE#request%
+380 until%=TIME+600
+385 REPEAT:SYS "Wimp_PollIdle",0,event%,TIME+5:SYS "Wimp_GetPointerInfo",0,point%:UNTIL (ABS(!point%-x%)<=2 AND ABS(point%!4-top%)<=2) OR TIME>=until%
+390 IF TIME>=until% THEN ERROR 201,"No pointer response for "+leaf$
+395 h%=point%!12
+400 IF h%<0 THEN PROCline(leaf$+" position points to the desktop"):=FALSE
+410 !state%=h%:SYS "Wimp_GetWindowState",0,state%
+420 PROCline(leaf$+" position sees a window at "+STR$(state%!4)+","+STR$(state%!16))
+430 =state%!4=x%-96 AND state%!16=top%+96
+500 DEF PROCline(line$)
+510 BPUT#log%,line$;:BPUT#log%,10:SYS "OS_Args",255,log%
+520 ENDPROC
