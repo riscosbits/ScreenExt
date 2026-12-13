@@ -65,5 +65,25 @@ int main(void)
         return 1;
     puts("PASS: left viewport and literal BRG byte order.");
 
+    {
+        SnapshotActivity activity = {0};
+
+        if (!snapshot_due(&activity, 0, 100, 100) ||
+            !snapshot_due(&activity, 0, 124, 124) ||
+            snapshot_due(&activity, 0, 125, 124) ||
+            !snapshot_due(&activity, 0, 129, 124) ||
+            !snapshot_due(&activity, 1, 130, 129) ||
+            !snapshot_due(&activity, 1, 154, 154) ||
+            snapshot_due(&activity, 1, 155, 154))
+            return 1;
+
+        activity = (SnapshotActivity){0};
+        if (!snapshot_due(&activity, 0, (unsigned)-30, (unsigned)-30) ||
+            snapshot_due(&activity, 0, 1, (unsigned)-1) ||
+            !snapshot_due(&activity, 0, 4, (unsigned)-1))
+            return 1;
+        puts("PASS: stationary capture floor, immediate motion and clock wrap.");
+    }
+
     return 0;
 }
