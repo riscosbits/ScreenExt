@@ -24,6 +24,15 @@ python tools/build_screenext.py package /path/to/rpcemu/hostfs build/package
 
 The packager checks the build and test receipts, then writes `build/package/!ScreenExt` and `build/package/SHA256SUMS`. It copies the sprite from `riscos/!ScreenExt/!Sprites22,ff9` byte-for-byte. Update that file when editing the artwork.
 
+Create the downloadable ZIP from the checked package.
+
+```sh
+python tools/build_screenext.py zip build/package build/ScreenExt-0.5.5.zip --date 2026-12-13
+```
+
+The ZIP stores native filenames and Acorn filetype metadata. Its
+checksum manifest uses the filenames in the archive.
+
 ## Installing the packaged app
 
 Copy the app through RISC OS HostFS so the comma suffixes are translated to RISC OS file types. To copy through a transport that discards file types, assign the types from the suffixes after copying. The file types used here are Obey `&FEB`, Text `&FFF`, BASIC `&FFB`, Absolute `&FF8`, Module `&FFA` and Sprite `&FF9`.

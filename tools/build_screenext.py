@@ -1,9 +1,11 @@
 """Stage a native RISC OS build and package its verified outputs."""
 
 import argparse
+from datetime import date, datetime, time, timezone
 from hashlib import sha256
 from pathlib import Path
-from struct import pack_into, unpack_from
+from struct import pack, pack_into, unpack_from
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import stage_singlepage
 import stage_wimp
@@ -125,6 +127,46 @@ def package(hostfs, destination):
     print(f"Packaged and checked {destination / '!ScreenExt'}")
 
 
+def release_zip(package_dir, destination, release_date):
+    moment = datetime.combine(release_date, time(), timezone.utc)
+    epoch = datetime(1900, 1, 1, tzinfo=timezone.utc)
+    stamp = int((moment - epoch).total_seconds()) * 100
+    files = []
+    names = set()
+    for path in sorted((package_dir / "!ScreenExt").iterdir()):
+        name, separator, suffix = path.name.rpartition(",")
+        if (not path.is_file() or not separator or not name or len(suffix) != 3 or
+                any(c not in "0123456789abcdefABCDEF" for c in suffix) or name in names):
+            raise ValueError(f"Expected a HostFS-typed application file: {path}")
+        names.add(name)
+        files.append((f"!ScreenExt/{name}", path.read_bytes(), int(suffix, 16)))
+    if not files:
+        raise ValueError("The packaged application is empty")
+    files.append(("InstallationGuide.txt", (package_dir / "InstallationGuide.txt").read_bytes(), 0xfff))
+    manifest = "".join(f"{sha256(data).hexdigest()}  {name}\n" for name, data, _ in files)
+    files.append(("SHA256SUMS", manifest.encode("ascii"), 0xfff))
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with ZipFile(destination, "w") as output:
+        directory = ZipInfo("!ScreenExt/", moment.timetuple()[:6])
+        directory.create_system = 13  # Acorn RISC OS.
+        directory.external_attr = 0x10
+        output.writestr(directory, b"")
+        for name, data, filetype in files:
+            item = ZipInfo(name, moment.timetuple()[:6])
+            item.create_system = 13
+            item.external_attr = 0x01800000
+            load = 0xfff00000 | (filetype << 8) | (stamp >> 32)
+            item.extra = pack("<HH4sIIII", 0x4341, 20, b"ARC0", load, stamp & 0xffffffff, 0x23, 0)
+            output.writestr(item, data, ZIP_DEFLATED)
+
+    with ZipFile(destination) as check:
+        bad_file = check.testzip()
+        if bad_file is not None:
+            raise ValueError(f"ZIP member failed its CRC check: {bad_file}")
+    print(f"Packaged RISC OS ZIP {destination}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
@@ -133,8 +175,14 @@ if __name__ == "__main__":
         subparser.add_argument("hostfs", type=Path)
         if name == "package":
             subparser.add_argument("destination", type=Path)
+    archive_parser = commands.add_parser("zip")
+    archive_parser.add_argument("package", type=Path)
+    archive_parser.add_argument("destination", type=Path)
+    archive_parser.add_argument("--date", required=True, type=date.fromisoformat)
     options = parser.parse_args()
     if options.action == "stage":
         stage(options.hostfs.resolve())
-    else:
+    elif options.action == "package":
         package(options.hostfs.resolve(), options.destination.resolve())
+    else:
+        release_zip(options.package.resolve(), options.destination.resolve(), options.date)

@@ -4,7 +4,7 @@
 
 Select the ScreenExt icon to start or stop the extension. The **Choices…** window offers RGB or BRG output, a shared desktop resolution and extension to the left or right. **Iconbar** keeps the bar on the primary screen by default and can span both screens as a single bar. HDMI1 retains its startup timing and firmware scales the desktop area while preserving its aspect ratio. Stop the extension before starting another HDMI1 client such as SimplPres Presenter Mode or ScreenTwo mirroring.
 
-[ScreenExt 0.5.2](dist/0.5.2) supports desktop refresh rates from Monitor Definition Files. The update was tested on a Pi 4 with the Generic MDF at 1920 × 1080, 30 Hz. The `!!!ScrnExt` startup was verified on RISC OS 5.30 stable and a 5.31 build with the November 2026 WindowManager. [Installation guide](dist/0.5.2/InstallationGuide.txt) · [Build and test instructions](BUILDING.md)
+[ScreenExt 0.5.5](https://github.com/riscosbits/ScreenExt/releases/tag/v0.5.5) preserves Filer window placement and reduces CPU use on a stationary extended desktop. [Installation guide](InstallationGuide.txt) · [Build and test instructions](BUILDING.md)
 
 ## Source layout
 

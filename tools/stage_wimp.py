@@ -201,11 +201,13 @@ def apply_left_layout(wimp, desktop=False):
     if desktop:
         replace_once(wimp / "s" / "Wimp02", '        MOV     cx1,R14\n        Push    "R0"\n',
                      '        LDR     cx0,primaryviewportleft\n        ADD     cx1,cx0,R14\n        Push    "R0"\n')
+        replace_once(wimp / "s" / "Wimp02", "        MOV     R14,#0\n        ADD     cx0,R14,R1,ASR #1\n",
+                     "        LDR     R14,primaryviewportleft\n        ADD     cx0,R14,R1,ASR #1\n")
 
 
 def apply_iconbar_span(wimp):
     replace_once(wimp / "VersionASM", 'ScreenTwo lab desktop backdrop left layout"',
-                 'ScreenTwo lab desktop backdrop left layout iconbar span"')
+                 'ScreenTwo lab desktop backdrop left layout iconbar span Filer placement RB-000005"')
     main = wimp / "s" / "Wimp01"
     replace_once(main, "primaryviewportleft #   4               ; primary left edge in OS units\n",
                  "primaryviewportleft #   4               ; primary left edge in OS units\n"
@@ -295,6 +297,130 @@ s2_new_window_done
 
     replace_once(windows, "        BIC     y0,y0,R14\n;\n; check that size is within the specified min/max window size",
                  "        BIC     y0,y0,R14\n        BL      s2_extend_backdrop\n;\n; check that size is within the specified min/max window size")
+    replace_once(windows, "\ndontforceit\n", "\ndontforceit\n        BL      s2_centre_configuration\n")
+    replace_once(windows, "\n        END\n", """
+; Configure uses Toolbox's full-desktop centring, including after a hidden
+; first open. Re-centre closed Configure windows when they open on the
+; desktop, including when Configure reuses a position from the other layout.
+s2_centre_configuration ROUT
+        EntryS  "R0,R1,R8"
+        LDR     R14,primaryviewport
+        TEQ     R14,#0
+        EXITS   EQ
+        LDR     R14,newparent
+        CMP     R14,#nullptr
+        EXITS   NE
+        LDR     R14,[handle,#w_flags]
+        TST     R14,#ws_open
+        TSTEQ   R14,#wf_isapane :OR: wf_backwindow
+        EXITS   NE
+        TST     R14,#wf_icon3
+        EXITS   EQ
+        LDR     R0,[userblk,#u_wax0]
+        LDR     R1,scrx1
+        CMP     R0,R1
+        EXITS   GE
+        LDR     R0,[userblk,#u_wax1]
+        LDR     R1,scrx0
+        CMP     R0,R1
+        EXITS   LE
+        LDR     R0,[userblk,#u_way0]
+        LDR     R1,scry1
+        CMP     R0,R1
+        EXITS   GE
+        LDR     R0,[userblk,#u_way1]
+        LDR     R1,scry0
+        CMP     R0,R1
+        EXITS   LE
+        LDR     R14,[handle,#w_titleflags]
+        TST     R14,#if_indirected
+        EXITS   EQ
+        TST     R14,#if_text
+        EXITS   EQ
+        LDR     R0,[handle,#w_title]
+        LDR     R1,[handle,#w_title+8]
+        CMP     R1,#:LEN:"Configuration"+1
+        EXITS   LO
+        ADD     R1,R0,#:LEN:"Configuration"+1
+        SWI     XOS_ValidateAddress
+        EXITS   VS
+        EXITS   CS
+        ADR     R1,s2_configuration_title
+        BL      s2_configuration_name_match
+        EXITS   NE
+        LDR     R0,[handle,#w_taskhandle]
+        CMP     R0,#0
+        EXITS   LE
+        LDR     R1,[wsptr,R0]
+        TEQ     R1,#task_unused
+        EXITS   EQ
+        LDR     R1,[R1,#task_flagword]
+        MOV     R1,R1,LSR #flag_versionbit
+        ORR     R0,R0,R1,LSL #flag_versionbit
+        SWI     XTaskManager_TaskNameFromHandle
+        BVS     %FT20
+        ADR     R1,s2_configuration_task
+        BL      s2_configuration_name_match
+        EXITS   NE
+        B       %FT30
+20
+        ; The first visible open can precede Task Manager registration.
+        ; In that case, require the Toolbox's centred request as well.
+        LDR     R0,[userblk,#u_wax0]
+        LDR     R1,[userblk,#u_wax1]
+        ADD     R0,R0,R1
+        LDR     R1,scrx0
+        LDR     R14,scrx1
+        ADD     R1,R1,R14
+        SUBS    R0,R0,R1
+        RSBMI   R0,R0,#0
+        LDR     R14,dx_1
+        ADD     R14,R14,#1
+        CMP     R0,R14,LSL #1
+        EXITS   HI
+30
+        SUB     R0,cx1,cx0
+        LDR     R1,primaryviewport
+        SUBS    R1,R1,R0
+        EXITS   LT
+        MOV     R14,#0
+        ADD     cx0,R14,R1,ASR #1
+        LDR     R14,dx_1
+        BIC     cx0,cx0,R14
+        ADD     cx1,cx0,R0
+        SUB     R0,cy1,cy0
+        LDR     R1,scry0
+        LDR     R14,scry1
+        ADD     R1,R1,R14
+        SUB     R1,R1,R0
+        MOV     cy0,R1,ASR #1
+        LDR     R14,dy_1
+        BIC     cy0,cy0,R14
+        ADD     cy1,cy0,R0
+        EXITS
+
+; R0 and R1 point to text and an expected name. Return EQ on an exact match.
+s2_configuration_name_match ROUT
+        Entry
+10
+        LDRB    R14,[R1],#1
+        CMP     R14,#0
+        BEQ     %FT20
+        LDRB    R8,[R0],#1
+        TEQ     R8,R14
+        EXIT    NE
+        B       %BT10
+20
+        LDRB    R14,[R0]
+        CMP     R14,#32
+        CMPLT   R14,R14
+        EXIT
+s2_configuration_title DCB "Configuration",0
+s2_configuration_task DCB "Configure",0
+        ALIGN
+
+        END
+""")
     replace_once(windows, "\nint_open_window\n", """
 ; Return EQ for a window owned by the desktop Filer task.
 s2_window_owned_by_filer ROUT

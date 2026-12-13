@@ -1,9 +1,25 @@
-ScreenExt 0.5.4 installation guide
+ScreenExt 0.5.5 installation guide
 ==================================
 
 This package uses !!!ScrnExt to load the patched modules. The Info box
-reports version 0.5.4. Keep the packaged executable and patched
+reports version 0.5.5. Keep the packaged executable and patched
 modules together.
+
+Changes in 0.5.5
+----------------
+
+Filer viewers keep the position chosen by the Filer, including when
+you use Adjust to open a child directory or return to its parent.
+On the Pi 400, the same Adjust sequence kept the viewer in place on
+both sides of the extended desktop. The background lines seen with
+the old build did not recur in those checks.
+
+On the hardware snapshot path, ScreenExt captures less often while
+the secondary viewport is quiet. It increases the capture cadence
+when it detects movement and still refreshes the whole viewport at
+regular intervals. This reduces CPU use on a stationary desktop.
+
+The Configure window opens on the primary screen while extended.
 
 Before you install
 ------------------
@@ -49,7 +65,8 @@ Install
 1. Open this ZIP on RISC OS with SparkFS or another extractor that
    preserves Acorn ZIP filetypes. Copy the complete !ScreenExt folder
    from the archive. The ZIP stores the original RISC OS filetype for
-   each file in its metadata.
+   each file in its metadata. The filenames in the ZIP use their
+   native names, with no comma-separated HostFS filetype suffixes.
 
 2. Open your existing !Boot application directory and place !ScreenExt
    in Choices.Boot.Tasks. On an ordinary installation the path is
