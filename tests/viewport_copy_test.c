@@ -74,7 +74,11 @@ int main(void)
             !snapshot_due(&activity, 0, 129, 124) ||
             !snapshot_due(&activity, 1, 130, 129) ||
             !snapshot_due(&activity, 1, 154, 154) ||
-            snapshot_due(&activity, 1, 155, 154))
+            snapshot_due(&activity, 1, 155, 154) ||
+            !snapshot_due(&activity, 1, 229, 224) ||
+            snapshot_due(&activity, 1, 230, 224) ||
+            !snapshot_due(&activity, 1, 232, 224) ||
+            !snapshot_due(&activity, 2, 233, 232))
             return 1;
 
         activity = (SnapshotActivity){0};
@@ -83,6 +87,31 @@ int main(void)
             !snapshot_due(&activity, 0, 4, (unsigned)-1))
             return 1;
         puts("PASS: stationary capture floor, immediate motion and clock wrap.");
+    }
+
+    {
+        const uint32_t seed = 2166136261u;
+        int pointer[3] = {63, 12, 4};
+        uint32_t inside;
+
+        if (snapshot_pointer_signature(seed, pointer, 1, 32, 32) != seed)
+            return 1;
+        pointer[0] = 64;
+        inside = snapshot_pointer_signature(seed, pointer, 1, 32, 32);
+        if (inside == seed)
+            return 1;
+        ++pointer[1];
+        if (snapshot_pointer_signature(seed, pointer, 1, 32, 32) == inside ||
+            snapshot_pointer_signature(seed, pointer, 1, 0, 32) != seed)
+            return 1;
+        pointer[0] = 63;
+        if (snapshot_pointer_signature(seed, pointer, 1, 32, 32) != seed ||
+            snapshot_pointer_signature(seed, pointer, 1, 0, 32) == seed)
+            return 1;
+        pointer[0] = -1;
+        if (snapshot_pointer_signature(seed, pointer, 1, 0, 32) != seed)
+            return 1;
+        puts("PASS: pointer wakes capture only within the HDMI1 viewport, on either side.");
     }
 
     return 0;

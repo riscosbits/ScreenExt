@@ -46,6 +46,8 @@ enum {
     CAPTURE_ROWS_PER_POLL = 48,
     SNAPSHOT_IDLE_INTERVAL = 5, /* Centiseconds between idle capture starts. */
     SNAPSHOT_MOTION_HOLD = 25,
+    SNAPSHOT_QUIET_AFTER = 100,
+    SNAPSHOT_QUIET_INTERVAL = 8,
     MODE_WORD_XRGB = 1 << 14
 };
 
@@ -364,7 +366,7 @@ static int ext_info(void)
     static const char title[] = "About this program";
     static const char *const labels[] = {"Name", "Purpose", "Author", "Version"};
     static const char *const values[] = {
-        "ScreenExt", "Extend the desktop to HDMI1", "ScreenExt project", "0.5.5 (13-Dec-2026)"
+        "ScreenExt", "Extend the desktop to HDMI1", "ScreenExt project", "0.5.6 (14-Dec-2026)"
     };
     int def[22] = {0};
     int window;
@@ -1069,6 +1071,19 @@ typedef struct {
     int sampled;
 } SnapshotActivity;
 
+static uint32_t snapshot_pointer_signature(uint32_t signature, const int mouse[3],
+                                           unsigned xeig, unsigned source_x, unsigned columns)
+{
+    unsigned x = (unsigned)mouse[0] >> xeig;
+
+    /* Movement on HDMI0 must not accelerate an unchanged HDMI1 viewport. */
+    if (mouse[0] < 0 || x < source_x || x - source_x >= columns)
+        return signature;
+    for (unsigned i = 0; i < 3; ++i)
+        signature = (signature ^ (uint32_t)mouse[i]) * 16777619u;
+    return signature;
+}
+
 static uint32_t snapshot_activity(const Screen *screen, unsigned source_x, unsigned columns)
 {
     _kernel_swi_regs r = {{0}};
@@ -1076,13 +1091,11 @@ static uint32_t snapshot_activity(const Screen *screen, unsigned source_x, unsig
     unsigned x_step = columns / 32u, y_step = screen->height / 24u;
     uint32_t signature = 2166136261u;
 
-    /* Check the HDMI1 viewport only. The pointer also signals a small or
-       newly initiated drag that the grid may not have caught yet. */
+    /* The pointer can reveal a small or newly initiated HDMI1 drag before
+       the sampled pixels change. */
     r.r[1] = (int)mouse;
-    if (!_kernel_swi(WIMP_GET_POINTER | X_SWI, &r, &r)) {
-        for (unsigned i = 0; i < 3; ++i)
-            signature = (signature ^ (uint32_t)mouse[i]) * 16777619u;
-    }
+    if (!_kernel_swi(WIMP_GET_POINTER | X_SWI, &r, &r))
+        signature = snapshot_pointer_signature(signature, mouse, screen->xeig, source_x, columns);
     for (unsigned y = y_step / 2u; y < screen->height; y += y_step) {
         const volatile uint32_t *row = (const volatile uint32_t *)(screen->draw + y * screen->pitch);
 
@@ -1095,6 +1108,9 @@ static uint32_t snapshot_activity(const Screen *screen, unsigned source_x, unsig
 static int snapshot_due(SnapshotActivity *activity, uint32_t signature,
                         unsigned tick, unsigned previous_start)
 {
+    unsigned stationary;
+    unsigned interval;
+
     if (!activity->sampled || signature != activity->signature) {
         activity->signature = signature;
         activity->changed_at = tick;
@@ -1102,8 +1118,9 @@ static int snapshot_due(SnapshotActivity *activity, uint32_t signature,
     }
     /* The grid affects cadence only. Always capture a full frame at the
        idle interval so a change between sample points still gets displayed. */
-    return tick - activity->changed_at < SNAPSHOT_MOTION_HOLD ||
-           tick - previous_start >= SNAPSHOT_IDLE_INTERVAL;
+    stationary = tick - activity->changed_at;
+    interval = stationary < SNAPSHOT_QUIET_AFTER ? SNAPSHOT_IDLE_INTERVAL : SNAPSHOT_QUIET_INTERVAL;
+    return stationary < SNAPSHOT_MOTION_HOLD || tick - previous_start >= interval;
 }
 
 static int run_viewport(int argc, char **argv, ScreenExt *app)

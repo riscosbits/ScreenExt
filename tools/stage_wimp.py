@@ -207,7 +207,7 @@ def apply_left_layout(wimp, desktop=False):
 
 def apply_iconbar_span(wimp):
     replace_once(wimp / "VersionASM", 'ScreenTwo lab desktop backdrop left layout"',
-                 'ScreenTwo lab desktop backdrop left layout iconbar span Filer placement RB-000005"')
+                 'ScreenTwo lab desktop backdrop left layout iconbar span Filer placement RB-000005 safe tiles"')
     main = wimp / "s" / "Wimp01"
     replace_once(main, "primaryviewportleft #   4               ; primary left edge in OS units\n",
                  "primaryviewportleft #   4               ; primary left edge in OS units\n"
@@ -544,6 +544,25 @@ int_open_window
 """)
 
 
+def apply_safe_background_tiles(wimp):
+    options = wimp / "Options" / "s" / "Ursula"
+    replace_once(options, "        Option  CanTileManually,        false",
+                 "        Option  CanTileManually,        true ")
+    tiling = wimp / "s" / "Tiling3D"
+    replace_once(tiling, "\t\tmov\tr11,r8\n\n\t\tldr\tr0,=SpriteReason_TileSpriteScaled+512\n",
+                 "\t\tmov\tr11,r8\n"
+                 "\t\t; A copied seed tile can repeat stray edge pixels in the wide desktop.\n"
+                 "\t\t; Reuse the individual sprite plots for window backgrounds only.\n"
+                 "\t\tldr\tr14,primaryviewport\n"
+                 "\t\tteq\tr14,#0\n"
+                 "\t\tbne\ts2_plot_background_tiles\n"
+                 "\t\tldr\tr0,=SpriteReason_TileSpriteScaled+512\n")
+    replace_once(tiling, "\t\tbne\t%ft90\n\n\t\tldr\tx0,[handle,#w_wax0]\n",
+                 "\t\tbne\t%ft90\n\n"
+                 "s2_plot_background_tiles\n"
+                 "\t\tldr\tx0,[handle,#w_wax0]\n")
+
+
 def stage(machine, userif, image_size, target, menu_viewports=False, left_layout=False, desktop=False):
     if desktop:
         target += "Ext"
@@ -567,6 +586,7 @@ def stage(machine, userif, image_size, target, menu_viewports=False, left_layout
         apply_menu_viewports(wimp)
     if desktop:
         apply_desktop_placement(wimp)
+        apply_safe_background_tiles(wimp)
     if left_layout:
         apply_left_layout(wimp, desktop)
         if desktop:

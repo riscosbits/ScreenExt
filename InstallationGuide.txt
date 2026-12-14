@@ -1,9 +1,22 @@
-ScreenExt 0.5.5 installation guide
+ScreenExt 0.5.6 installation guide
 ==================================
 
 This package uses !!!ScrnExt to load the patched modules. The Info box
-reports version 0.5.5. Keep the packaged executable and patched
+reports version 0.5.6. Keep the packaged executable and patched
 modules together.
+
+Changes in 0.5.6
+----------------
+
+ScreenExt reduces HDMI1 capture to about 12.5 frames per second
+after the second screen has been quiet for one second. Activity
+on HDMI1 raises the capture rate again. Moving the pointer on
+HDMI0 alone no longer raises the HDMI1 capture rate.
+
+The bundled WindowManager draws each background tile separately
+in extended mode. This fixes the grid of repeated fragments seen
+in windows such as !Usage. ScreenExt still uses DMA capture where
+available. RISC3D and V3DRender are optional.
 
 Changes in 0.5.5
 ----------------

@@ -27,7 +27,7 @@ The packager checks the build and test receipts, then writes `build/package/!Scr
 Create the downloadable ZIP from the checked package.
 
 ```sh
-python tools/build_screenext.py zip build/package build/ScreenExt-0.5.5.zip --date 2026-12-13
+python tools/build_screenext.py zip build/package build/ScreenExt-0.5.6.zip --date 2026-12-14
 ```
 
 The ZIP stores native filenames and Acorn filetype metadata. Its
