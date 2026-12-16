@@ -1072,6 +1072,173 @@ static int snapshot_canvas_matches(const SsOutput *out)
     return out->width == 1920 && out->height == 1080 && driver_snapshot(2, 0, NULL);
 }
 
+/* Full-width bands fit the viewport transport's existing PCI scratch allocation. */
+enum { SS_BAND_ROWS = 64, SS_SNAPSHOT_UNCHANGED = 2 };
+
+extern int ss_framebuffer_equal(const uint8_t *source, const uint8_t *reference, unsigned bytes);
+extern void ss_framebuffer_copy(uint8_t *target, const uint8_t *source, unsigned bytes);
+
+static const uint8_t *band_framebuffer(const SsOutput *out)
+{
+    static const int vars[] = {11, 12, 9, 6, 148, 149, -1};
+    _kernel_swi_regs r = {{0}};
+    uint32_t values[6];
+    uint8_t left[2];
+    unsigned offset;
+
+    r.r[0] = (int)vars;
+    r.r[1] = (int)values;
+    if (_kernel_swi(0x31, &r, &r) || values[0] + 1 != 2 * out->width ||
+        values[1] + 1 != out->height || values[2] != 5 || values[3] != 2 * out->pitch ||
+        !values[4] || values[4] != values[5])
+        return NULL;
+    r.r[0] = (int)"ScreenTwo$SecondaryLeft";
+    r.r[1] = (int)left;
+    r.r[2] = sizeof(left);
+    r.r[3] = 0;
+    r.r[4] = 3;
+    if (_kernel_swi(0x23, &r, &r) || r.r[2] != 1 || (left[0] != '0' && left[0] != '1'))
+        return NULL;
+    offset = left[0] == '1' ? 0 : out->pitch;
+    return (const uint8_t *)(values[4] + offset);
+}
+
+static int band_sync_graphics(void)
+{
+    _kernel_swi_regs r = {{0}};
+    r.r[0] = 11;
+    r.r[1] = -1;
+    if (_kernel_swi(0x65, &r, &r) || (unsigned)r.r[1] > 255)
+        return 0;
+    r.r[4] = (int)(((unsigned)r.r[1] << 24) | 13);
+    r.r[0] = 1; /* GraphicsV Render NOP, wait for pending drawing. */
+    r.r[1] = 0;
+    r.r[9] = 0x2a;
+    return !_kernel_swi(0x34, &r, &r) && !r.r[4];
+}
+
+static unsigned band_end(const SsOutput *out, unsigned first)
+{
+    return out->height - first > SS_BAND_ROWS ? first + SS_BAND_ROWS : out->height;
+}
+
+static unsigned capture_changed_bands(SsOutput *out, const uint8_t *source)
+{
+    /* Sample evenly spaced rows, with complete coverage over four passes.
+       Keep comparing raw pixels so a sampled change cannot be lost to a hash collision. */
+    static const unsigned row_offsets[] = {0, 2, 1, 3};
+    const unsigned row_step = sizeof(row_offsets) / sizeof(row_offsets[0]);
+    unsigned offset = row_offsets[out->band_scan_phase], dirty = 0;
+
+    out->band_scan_phase = (out->band_scan_phase + 1) % row_step;
+    for (unsigned first = 0; first < out->height; first += SS_BAND_ROWS) {
+        unsigned end = band_end(out, first), row = first;
+
+        if (out->band_initialised) {
+            for (row += offset; row < end; row += row_step) {
+                if (!ss_framebuffer_equal(source + (size_t)row * 2 * out->pitch,
+                                          out->band_frame + (size_t)row * out->pitch,
+                                          out->pitch))
+                    break;
+            }
+        }
+        if (row >= end)
+            continue;
+        for (row = first; row < end; ++row)
+            ss_framebuffer_copy(out->band_frame + (size_t)row * out->pitch,
+                                source + (size_t)row * 2 * out->pitch, out->pitch);
+        dirty |= 1u << (first / SS_BAND_ROWS);
+    }
+    out->band_initialised = 1;
+    return dirty;
+}
+
+static int upload_changed_band(SsOutput *out, unsigned next, unsigned first)
+{
+    unsigned bytes = (band_end(out, first) - first) * out->pitch;
+    uint32_t upload[5] = {DM_BULK_WRITE | DM_NO_REPLY, out->resource[next], first,
+                          bytes, DM_FORMAT_ABGR8888};
+
+    ss_framebuffer_copy(out->dma_buffer, out->band_frame + (size_t)first * out->pitch, bytes);
+    return transfer_band(out, "VCHIQ_BulkQueueTransmit", VCHI_COMPLETE,
+                         out->dma_buffer, upload, sizeof(upload));
+}
+
+static int read_band_frame(SsOutput *out, unsigned bank, unsigned first, unsigned rows)
+{
+    unsigned bytes = rows * out->pitch;
+    uint32_t download[4] = {DM_BULK_READ | DM_NO_REPLY, out->resource[bank], first, bytes};
+
+    return transfer_band(out, "VCHIQ_BulkQueueReceive", VCHI_COMPLETE,
+                         out->dma_buffer, download, sizeof(download)) &&
+           ss_framebuffer_equal(out->dma_buffer, out->band_frame + (size_t)first * out->pitch, bytes);
+}
+
+static int ss_output_band_step(SsOutput *out, SsRect dest, unsigned *capture_cs)
+{
+    unsigned next, stale;
+
+    if (out->queued_update) {
+        if (!ss_output_mirror_poll(out))
+            return -1;
+        if (out->queued_update)
+            return 0;
+    }
+    next = out->front ^ 1u;
+    if (!out->band_writing) {
+        const uint8_t *source = band_framebuffer(out);
+        _kernel_swi_regs clock = {{0}};
+        unsigned start, changed;
+
+        if (!source || !cached_output_mode_matches(out, 0) || !band_sync_graphics())
+            return -1;
+        _kernel_swi(0x42, &clock, &clock);
+        start = (unsigned)clock.r[0];
+        changed = capture_changed_bands(out, source);
+        _kernel_swi(0x42, &clock, &clock);
+        *capture_cs = (unsigned)clock.r[0] - start;
+        if (!changed)
+            return SS_SNAPSHOT_UNCHANGED;
+        out->band_stale[0] |= changed;
+        out->band_stale[1] |= changed;
+        out->band_writing = 1;
+    }
+    stale = out->band_stale[next];
+    if (stale) {
+        unsigned band = 0;
+
+        while (!(stale & (1u << band)))
+            ++band;
+        if (!upload_changed_band(out, next, band * SS_BAND_ROWS))
+            return -1;
+        out->band_stale[next] &= ~(1u << band);
+        if (out->band_stale[next])
+            return 0;
+    }
+    if (!(out->viewport_checked & (1u << next))) {
+        unsigned first = out->viewport_verify_row, rows = out->height - first;
+
+        if (rows > out->upload_rows)
+            rows = out->upload_rows;
+        if (!read_band_frame(out, next, first, rows))
+            return -1;
+        out->viewport_verify_row += rows;
+        if (out->viewport_verify_row < out->height)
+            return 0;
+        out->viewport_verify_row = 0;
+        out->viewport_checked |= 1u << next;
+    }
+    if (!show_resource(out, next, dest))
+        return -1;
+    if (out->viewport_checked == 3 && !out->viewport_notifications) {
+        out->viewport_notifications = claim_notify_callback(out) &&
+            open_service(out->instance, &out->notify_service, UPDATE_SERVICE,
+                         (uint32_t)out->notify_code) ? 1 : -1;
+    }
+    out->band_writing = 0;
+    return 1;
+}
+
 int ss_output_snapshot_step(SsOutput *out, unsigned *capture_cs)
 {
     uint32_t row = out->viewport_row, next;
@@ -1084,6 +1251,20 @@ int ss_output_snapshot_step(SsOutput *out, unsigned *capture_cs)
         return -1;
     if (!snapshot_canvas_matches(out))
         return row || out->element ? -1 : -2;
+    if (!out->viewport_direct &&
+        out->height <= 32u * SS_BAND_ROWS && out->upload_rows >= SS_BAND_ROWS &&
+        out->pitch % 32 == 0 && band_framebuffer(out) && band_sync_graphics()) {
+        out->band_frame = malloc((size_t)out->pitch * out->height);
+        if (out->band_frame)
+            out->viewport_direct = -1;
+    }
+    if (out->band_frame) {
+        int result = ss_output_band_step(out, dest, capture_cs);
+
+        if (result < 0)
+            goto failed;
+        return result;
+    }
     if (!out->viewport_direct) {
         out->viewport_direct = driver_snapshot(4, 0, NULL) ? lock_viewport(out) : -1;
         if (out->viewport_direct < 0 && !unlock_viewport(out))
@@ -1241,6 +1422,8 @@ int ss_output_close(SsOutput *out)
 
     free(out->viewport_verify);
     out->viewport_verify = NULL;
+    free(out->band_frame);
+    out->band_frame = NULL;
 
     while (out->queued_update && out->viewport_notifications > 0 && !out->failed) {
         if (!ss_output_mirror_poll(out)) {

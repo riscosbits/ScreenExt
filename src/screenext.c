@@ -366,7 +366,7 @@ static int ext_info(void)
     static const char title[] = "About this program";
     static const char *const labels[] = {"Name", "Purpose", "Author", "Version"};
     static const char *const values[] = {
-        "ScreenExt", "Extend the desktop to HDMI1", "ScreenExt project", "0.5.6 (14-Dec-2026)"
+        "ScreenExt", "Extend the desktop to HDMI1", "ScreenExt project", "0.5.7 (16-Dec-2026)"
     };
     int def[22] = {0};
     int window;
@@ -1138,6 +1138,7 @@ static int run_viewport(int argc, char **argv, ScreenExt *app)
     SsSurface frame = {0};
     unsigned end, due, columns, source_x = 0, target_rows = FULL_ROWS;
     unsigned started = 0, copy_time = 0, present_time = 0, unchanged = 0;
+    int changed_band_path = 0;
     unsigned capture_row = 0, frame_started = 0, first_present = 0, max_copy_step = 0, max_upload_step = 0;
     unsigned frame_gaps[16] = {0}, last_frame = 0, worst_gap = 0, warmup_gap = 0, timed_gaps = 0;
     const volatile uint32_t *notify_word = NULL;
@@ -1474,6 +1475,14 @@ static int run_viewport(int argc, char **argv, ScreenExt *app)
             log_error("Hardware capture or upload", error);
             presented = error ? -1 : snapshot.r[0];
             notify_word = presented == 0 ? (const volatile uint32_t *)snapshot.r[3] : NULL;
+            if (snapshot.r[4] && presented >= 0)
+                changed_band_path = 1;
+            if (presented == 2) {
+                uploading = 0;
+                ++unchanged;
+                due = frame_started + 2u;
+                continue;
+            }
             if (presented == -2) {
                 snapshot_swi = 0;
                 frame.pixels = calloc(1, frame.bytes);
@@ -1512,7 +1521,9 @@ static int run_viewport(int argc, char **argv, ScreenExt *app)
         }
         if (banded && !frames) {
             first_present = present_time;
-            if (snapshot_swi)
+            if (changed_band_path)
+                fprintf(log_file, "Rotating row scan detected bands before capture and upload.\n");
+            else if (snapshot_swi)
                 fprintf(log_file, "Hardware captured each complete viewport %s.\n",
                         direct_buffers ? "directly into an HDMI1 buffer" : "before upload");
             fprintf(log_file, "First full %s frame matched firmware readback.\n",
@@ -1586,6 +1597,8 @@ finish:
             fprintf(log_file, "Viewport path: direct DMA to %d display buffers, all verified by readback.\n", direct_buffers);
         else if (direct_buffers)
             fprintf(log_file, "Viewport path: direct DMA to %d display buffers.\n", direct_buffers);
+        else if (changed_band_path)
+            fprintf(log_file, "Viewport path: rotating row scan with changed-band upload.\n");
         else
             fprintf(log_file, "Viewport path: DMA snapshot and VCHIQ upload.\n");
     }

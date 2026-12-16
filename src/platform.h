@@ -26,6 +26,9 @@ typedef struct {
     int viewport_direct;
     uint32_t viewport_memory[3], viewport_bus[3];
     unsigned viewport_checked, viewport_prepared;
+    uint8_t *band_frame;
+    unsigned band_stale[2], band_scan_phase;
+    int band_initialised, band_writing;
     int failed, transport_failed, cleanup_failed, mirror_pending;
 } SsOutput;
 

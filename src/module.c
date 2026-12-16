@@ -413,6 +413,7 @@ _kernel_oserror *module_swi(int reason, _kernel_swi_regs *r, void *pw)
         r->r[2] = (ws->output.viewport_notifications > 0) |
                   (ws->output.viewport_direct > 0 ? (ws->output.viewport_direct << 2) | 2 : 0);
         r->r[3] = r->r[0] == 0 && ws->output.queued_update ? (int)ws->output.notify_word : 0;
+        r->r[4] = ws->output.band_frame != NULL;
         return r->r[0] == -1 ? &io_error : NULL;
     }
     if (reason >= 7) {

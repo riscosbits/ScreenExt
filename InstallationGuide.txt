@@ -1,9 +1,22 @@
-ScreenExt 0.5.6 installation guide
+ScreenExt 0.5.7 installation guide
 ==================================
 
 This package uses !!!ScrnExt to load the patched modules. The Info box
-reports version 0.5.6. Keep the packaged executable and patched
+reports version 0.5.7. Keep the packaged executable and patched
 modules together.
+
+Changes in 0.5.7
+----------------
+
+ScreenExt checks one in four HDMI1 rows per pass, cycling through
+all rows over four passes. When it finds a change, it copies and
+uploads only the affected bands. This reduces CPU use on a quiet
+desktop and during window dragging. ScreenExt uses its existing
+capture path when rotating-row capture cannot be enabled.
+
+There are no settings to change. A small redraw may wait until the
+scan reaches its row. A change that appears and disappears between
+visits to that row can be missed.
 
 Changes in 0.5.6
 ----------------
@@ -157,7 +170,7 @@ What happens at startup
 
 4. When you select the icon, ScreenExt uses the SecondScreen module to
    claim HDMI1 and draw the extension. The app records that session's
-   output and release result in ExtLog.
+   capture path, output and release result in ExtLog.
 
 Upgrading or removing
 ---------------------

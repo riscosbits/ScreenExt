@@ -32,4 +32,48 @@ CopyByte
 Finish
         MSR     CPSR_c, r3
         MOV     pc, lr
+        EXPORT  ss_framebuffer_equal
+        EXPORT  ss_framebuffer_copy
+
+; Read an aligned framebuffer in 32-byte blocks. The callers check that
+; the width and every band transfer are multiples of 32 bytes.
+ss_framebuffer_equal
+        STMFD   sp!, {r4-r11, lr}
+BandCompare
+        LDMIA   r0!, {r4-r11}
+        LDR     r12, [r1], #4
+        CMP     r4, r12
+        LDR     r12, [r1], #4
+        CMPEQ   r5, r12
+        LDR     r12, [r1], #4
+        CMPEQ   r6, r12
+        LDR     r12, [r1], #4
+        CMPEQ   r7, r12
+        LDR     r12, [r1], #4
+        CMPEQ   r8, r12
+        LDR     r12, [r1], #4
+        CMPEQ   r9, r12
+        LDR     r12, [r1], #4
+        CMPEQ   r10, r12
+        LDR     r12, [r1], #4
+        CMPEQ   r11, r12
+        BNE     BandDifferent
+        SUBS    r2, r2, #32
+        BNE     BandCompare
+        MOV     r0, #1
+        LDMFD   sp!, {r4-r11, pc}
+
+BandDifferent
+        MOV     r0, #0
+        LDMFD   sp!, {r4-r11, pc}
+
+ss_framebuffer_copy
+        STMFD   sp!, {r4-r11, lr}
+BandCopy
+        LDMIA   r1!, {r4-r11}
+        STMIA   r0!, {r4-r11}
+        SUBS    r2, r2, #32
+        BNE     BandCopy
+        LDMFD   sp!, {r4-r11, pc}
+
         END
