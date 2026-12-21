@@ -1,9 +1,15 @@
-ScreenExt 0.5.7 installation guide
+ScreenExt 0.5.8 installation guide
 ==================================
 
 This package uses !!!ScrnExt to load the patched modules. The Info box
-reports version 0.5.7. Keep the packaged executable and patched
+reports version 0.5.8. Keep the packaged executable and patched
 modules together.
+
+Changes in 0.5.8
+----------------
+The bundled WimpView fixes stray lines in horizontal and vertical scrollbars
+while the desktop is extended. The fix was confirmed with RPCEmu 2.0.0.40
+on a Raspberry Pi 400. No change to ScreenExt Choices is needed.
 
 Changes in 0.5.7
 ----------------
