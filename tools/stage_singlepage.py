@@ -41,21 +41,35 @@ def stage(snapshot=False):
                  "        BICGT   r0, r0, #GVDisplayFeature_HardwarePointer\n"
                  "        BL      ScreenTwoUseSoftwarePointer\n"
                  "        BICEQ   r0, r0, #GVDisplayFeature_HardwarePointer\n")
-    replace_once(target / "s" / "HWPointer", "01\n        TST     r0, #1\n",
-                 "01\n"
-                 "        Push    \"lr\"\n"
+    pointer = target / "s" / "HWPointer"
+    replace_once(pointer, "        BNE     %FT50\n        EXIT\n05\n",
+                 "        BNE     %FT50\n"
                  "        BL      ScreenTwoUseSoftwarePointer\n"
+                 "        BNE     %FT04\n"
+                 "        LDR     r2,HWPXCoord\n"
+                 "        BL      ScreenTwoPrimaryPointerX\n"
+                 "        BVS     %FT50\n"
+                 "        ; Claim the call when the primary hardware cursor already exists.\n"
+                 "        MOV     r0,#0\n"
+                 "        STR     r0,[sp,#4*4]\n"
+                 "04\n"
+                 "        EXIT\n05\n")
+    replace_once(pointer, "50\n        ; The pointer will fail",
+                 "50\n"
+                 "        ; Leave the vector unclaimed when the pointer is on HDMI1\n"
+                 "        ; or its image could straddle the desktop split.\n"
+                 "        LDR     r2,HWPXCoord\n"
+                 "        BL      ScreenTwoPrimaryPointerX\n"
+                 "        MOVVS   r0,#0\n"
+                 "        BVS     %FT70\n"
+                 "        ; The pointer will fail")
+    replace_once(pointer, "        LDR     r2, HWPXCoord\n        LDR     r3, XScale\n",
+                 "        LDR     r2, HWPXCoord\n"
+                 "        Push    \"lr\"\n"
+                 "        BL      ScreenTwoPrimaryPointerX\n"
                  "        Pull    \"lr\"\n"
-                 "        BNE     %FT02\n"
-                 "        ; HWP_Update holds the caller's CPSR in r5.\n"
-                 "        Push    \"r5\"\n"
-                 "        LDRB    r5, HWPVisible\n"
-                 "        CMP     r5, #0\n"
-                 "        Pull    \"r5\"\n"
-                 "        BNE     HWP_Remove\n"
-                 "        MOV     pc, lr\n"
-                 "02\n"
-                 "        TST     r0, #1\n")
+                 "        BVS     %FT90\n"
+                 "        LDR     r3, XScale\n")
     replace_once(target / "VersionASM", 'Module_HelpVersion      SETS    "0.63 (05 Jun 2024)"',
                  'Module_HelpVersion      SETS    "0.63 (05 Jun 2024) ScreenTwo native pointer lab PSR fix"')
     if snapshot:
@@ -94,11 +108,13 @@ def stage(snapshot=False):
     (target / "s" / "PageAbi").write_text('''        AREA |C$$code|, CODE, READONLY
         EXPORT test_virtual_height
         EXPORT test_software_pointer
+        EXPORT test_primary_pointer_x
         ^       0,r12
 mbxvres #       4
 mbxres  #       4
 mbyres  #       4
 mbpitch #       4
+mbxoff  #       4
 test_virtual_height
         STMFD   sp!, {r4,r9,lr}
         LDR     r4, [sp,#12]
@@ -114,6 +130,18 @@ test_software_pointer
         MOVNE   r0, #0
         ADD     sp, sp, #16
         LDMFD   sp!, {pc}
+test_primary_pointer_x
+        STMFD   sp!, {r4,r5,lr}
+        LDR     r4,[sp,#12]
+        LDR     r5,[sp,#16]
+        STMFD   sp!, {r0-r4}
+        MOV     r12,sp
+        MOV     r2,r5
+        BL      ScreenTwoPrimaryPointerX
+        MOVVC   r0,r2
+        MVNVS   r0,#0
+        ADD     sp,sp,#20
+        LDMFD   sp!, {r4,r5,pc}
         GET     s.SinglePage
         GET     s.NativePointer
         END

@@ -4,6 +4,9 @@ extern unsigned test_virtual_height(unsigned bpp, unsigned width, unsigned heigh
                                     unsigned extra_bytes, unsigned original_height);
 extern unsigned test_software_pointer(unsigned virtual_width, unsigned physical_width,
                                       unsigned height, unsigned pitch);
+extern int test_primary_pointer_x(unsigned virtual_width, unsigned physical_width,
+                                 unsigned height, unsigned pitch,
+                                 unsigned screen_offset, int pointer_x);
 
 int main(void)
 {
@@ -52,5 +55,20 @@ int main(void)
         return 1;
     }
     puts("PASS: native BCMVideo pointer policy");
+    if (test_primary_pointer_x(3840, 1920, 1080, 15360, 0, 950) != 950 ||
+        test_primary_pointer_x(3840, 1920, 1080, 15360, 0, 1888) != 1888 ||
+        test_primary_pointer_x(3840, 1920, 1080, 15360, 0, 1889) != -1 ||
+        test_primary_pointer_x(3840, 1920, 1080, 15360, 0, 1920) != -1 ||
+        test_primary_pointer_x(3840, 1920, 1080, 15360, 1920, 1919) != -1 ||
+        test_primary_pointer_x(3840, 1920, 1080, 15360, 1920, 1920) != 0 ||
+        test_primary_pointer_x(3840, 1920, 1080, 15360, 1920, 3050) != 1130 ||
+        test_primary_pointer_x(3840, 1920, 1080, 15360, 1920, 3839) != 1919 ||
+        test_primary_pointer_x(3840, 1920, 1080, 15360, 1920, 3840) != -1 ||
+        test_primary_pointer_x(1920, 1920, 1080, 7680, 0, 1919) != 1919 ||
+        test_primary_pointer_x(4096, 2048, 1152, 16384, 2048, 3000) != 952) {
+        puts("FAIL: native BCMVideo primary pointer routing");
+        return 1;
+    }
+    puts("PASS: native BCMVideo primary pointer routing");
     return 0;
 }

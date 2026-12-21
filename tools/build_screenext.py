@@ -99,7 +99,7 @@ def package(hostfs, destination):
     checks = (
         ("SSWide/CropResult,ffd", b"PASS: native red, green and blue"),
         ("SSWide/ModeResult,ffd", b"PASS: MDF rate fallback"),
-        ("BCMExt/PolicyTest,ffd", b"PASS"),
+        ("BCMExt/PolicyTest,ffd", b"PASS: native BCMVideo primary pointer routing"),
         ("SSExtOutput/CoreResult,ffd", b"SecondScreen core tests passed"),
         ("SSExtOutput/MarkResult,ffd", b"HDMI1 guard, DMA buffers, pixel readback, full-screen updates and cleanup passed"),
     )
