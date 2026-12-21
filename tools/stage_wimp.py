@@ -544,7 +544,7 @@ int_open_window
 """)
 
 
-def apply_safe_background_tiles(wimp):
+def apply_safe_tiles(wimp):
     options = wimp / "Options" / "s" / "Ursula"
     replace_once(options, "        Option  CanTileManually,        false",
                  "        Option  CanTileManually,        true ")
@@ -552,7 +552,7 @@ def apply_safe_background_tiles(wimp):
     replace_once(tiling, "\t\tmov\tr11,r8\n\n\t\tldr\tr0,=SpriteReason_TileSpriteScaled+512\n",
                  "\t\tmov\tr11,r8\n"
                  "\t\t; A copied seed tile can repeat stray edge pixels in the wide desktop.\n"
-                 "\t\t; Reuse the individual sprite plots for window backgrounds only.\n"
+                 "\t\t; Reuse the existing individual sprite plots for window backgrounds.\n"
                  "\t\tldr\tr14,primaryviewport\n"
                  "\t\tteq\tr14,#0\n"
                  "\t\tbne\ts2_plot_background_tiles\n"
@@ -561,6 +561,17 @@ def apply_safe_background_tiles(wimp):
                  "\t\tbne\t%ft90\n\n"
                  "s2_plot_background_tiles\n"
                  "\t\tldr\tx0,[handle,#w_wax0]\n")
+
+    scrollbars = wimp / "s" / "Wimp10"
+    replace_once(scrollbars, 'Tool_SpriteOpTiled\n        Entry   "R0,R1"\n',
+                 'Tool_SpriteOpTiled\n        Entry   "R0,R1"\n'
+                 '        LDR     R0,primaryviewport\n'
+                 '        TEQ     R0,#0\n'
+                 '        BEQ     %FT01\n'
+                 '        ; Select the existing per-sprite scrollbar fallback.\n'
+                 '        SETV\n'
+                 '        EXIT\n'
+                 '01\n')
 
 
 def stage(machine, userif, image_size, target, menu_viewports=False, left_layout=False, desktop=False):
@@ -586,7 +597,7 @@ def stage(machine, userif, image_size, target, menu_viewports=False, left_layout
         apply_menu_viewports(wimp)
     if desktop:
         apply_desktop_placement(wimp)
-        apply_safe_background_tiles(wimp)
+        apply_safe_tiles(wimp)
     if left_layout:
         apply_left_layout(wimp, desktop)
         if desktop:
