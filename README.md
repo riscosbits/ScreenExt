@@ -4,7 +4,7 @@
 
 Select the ScreenExt icon to start or stop the extension. The **Choices…** window offers RGB or BRG output, a shared desktop resolution and extension to the left or right. **Iconbar** keeps the bar on the primary screen by default and can span both screens as a single bar. HDMI1 retains its startup timing and firmware scales the desktop area while preserving its aspect ratio. Stop the extension before starting another HDMI1 client such as SimplPres Presenter Mode or ScreenTwo mirroring.
 
-[ScreenExt 0.5.7](https://github.com/riscosbits/ScreenExt/releases/tag/v0.5.7) uses a rotating row scan to reduce CPU use on HDMI1. [Installation guide](InstallationGuide.txt) · [Build and test instructions](BUILDING.md)
+ScreenExt 0.5.8 fixes stray lines in window scrollbars while the desktop is extended. [Release](https://github.com/riscosbits/ScreenExt/releases/tag/v0.5.8) [Installation guide](InstallationGuide.txt) · [Build and test instructions](BUILDING.md)
 
 ## Source layout
 
