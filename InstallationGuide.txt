@@ -1,9 +1,28 @@
-ScreenExt 0.5.8 installation guide
+ScreenExt 0.5.9 installation guide
 ==================================
 
 This package uses !!!ScrnExt to load the patched modules. The Info box
-reports version 0.5.8. Keep the packaged executable and patched
+reports version 0.5.9. Keep the packaged executable and patched
 modules together.
+
+Changes in 0.5.9
+----------------
+
+With the desktop extended, Iris and Impression Style show their startup
+banners on the primary monitor (HDMI0). Iris also opens its browser
+window there.
+
+Impression Style now draws the page inside its frame as soon as a
+document opens. New documents open slightly down and to the right of
+the previous one when space allows.
+
+The first missing-font warning in Impression Style now appears in full
+on HDMI0. You can click OK or press Return. This change only positions
+the warning. It does not install the missing fonts. No separate helper
+or changes to Impression Style or its ABI module are required.
+
+Upgrading from an earlier version? Follow 'Upgrading or removing'
+below. Restart RISC OS after installation to load the new WimpView.
 
 Changes in 0.5.8
 ----------------
@@ -100,18 +119,29 @@ Install
    each file in its metadata. The filenames in the ZIP use their
    native names, with no comma-separated HostFS filetype suffixes.
 
-2. Open your existing !Boot application directory and place !ScreenExt
-   in Choices.Boot.Tasks. On an ordinary installation the path is
-   !Boot.Choices.Boot.Tasks.!ScreenExt.
+2. Hold down Shift and double-click !Boot to open it as a directory.
+   Open Choices, then Boot, then Tasks. Copy the complete !ScreenExt
+   folder here. Its usual path is !Boot.Choices.Boot.Tasks.!ScreenExt.
 
-3. Open !ScreenExt and double-click Install. Install finds the proper
-   Tasks and PreDesk directories using Boot$ToBeTasks and
-   Boot$ToBeLoaded. It copies !!!ScrnExt to PreDesk and removes the
-   ScreenExt hook used by the older installer.
+3. Hold down Shift and double-click the installed !ScreenExt.
+   Double-click Install. It uses Boot$ToBeTasks and Boot$ToBeLoaded
+   to find the active Tasks and PreDesk directories. It copies
+   !!!ScrnExt into PreDesk and removes the earlier ScreenExt hook.
 
 4. Restart normally from the RISC OS desktop. The ScreenExt icon
-   appears between Display Manager and Task Manager. Select it to
-   extend the desktop. Select it again to release HDMI1.
+   should appear between Display Manager and Task Manager. Choose Info
+   from its menu to check the version is 0.5.9.
+
+5. Open StartupLog inside the installed !ScreenExt. Look for these
+   three lines. The addresses after the first two will vary.
+
+       Patched BCMVideo active at &...
+       Patched WindowManager active at &...
+       DONE: both ScreenExt modules loaded
+
+   If the last line is missing, see 'If the startup modules do not
+   load' below. Otherwise, select the icon to extend the desktop.
+   Select it again to release HDMI1.
 
 Use Menu and then Choices to choose the extension direction, desktop
 resolution, HDMI1 colour order and iconbar layout. The default iconbar

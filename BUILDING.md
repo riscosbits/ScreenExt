@@ -27,7 +27,7 @@ The packager checks the build and test receipts, then writes `build/package/!Scr
 Create the downloadable ZIP from the checked package.
 
 ```sh
-python tools/build_screenext.py zip build/package build/ScreenExt-0.5.8.zip --date 2026-12-21
+python tools/build_screenext.py zip build/package build/ScreenExt-0.5.9.zip --date 2026-12-27
 ```
 
 The ZIP stores native filenames and Acorn filetype metadata. Its
@@ -56,3 +56,27 @@ units, set `@SECONDARYLEFT@` to `0` or `1`, and substitute a writable
 the emulator pointer to the pixel coordinates in `AtLeft` and then
 `AtRight` as the files appear. Read the result in `FilerLog`. Remove
 the marker files before a repeat run.
+
+Run `DocPlace` and `DocDraw` as separate Wimp tasks in a disposable
+RPCEmu desktop with the staged IOMD WimpView loaded. They switch desktop
+modes and change the ScreenTwo viewport variables. Both use a 1920 × 1080
+emulated screen with a 1920 OS unit primary viewport. Read the fresh
+HostFS root files `DocLayout` and `DocRedraw`. Expect 23 placement passes
+and two first-layout passes, each log ending with DONE and no failures.
+These cover the two frame and page opening orders, successive offsets,
+unrelated windows, both desktop directions and single-screen behaviour.
+Check Impression's own warning separately on the physical monitors.
+
+Run `AlertCheck` and `AlertPaint` in the same disposable desktop without
+the separate ExtAlert diagnostic loaded. These BASIC tests register as
+Impression Style and simulate the ABI alert notifications and geometry
+queries. They do not need a copy of Impression. `FirstAuto` should contain
+22 passes, including a first alert before the initial poll, a second alert,
+a task with a similar name, both directions, cancellation and single-screen
+use. `DirtyTest` should contain six passes including a redraw over the
+dismissed box in each direction. Both logs should finish with DONE.
+
+On a Pi, check that the first missing-font alert appears on HDMI0 after a
+restart. Check that OK works, the background repaints and the pointer
+can still move onto HDMI1. Leave the standalone ExtAlert diagnostic
+unloaded during this check.

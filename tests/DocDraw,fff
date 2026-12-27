@@ -1,0 +1,56 @@
+10 root$="HostFS::HostFS.$.":f%=OPENOUT(root$+"DocRedraw"):t%=0
+20 DIM e% 255,d% 91,b% 63,title% 63
+30 ON ERROR BPUT#f%,"ERROR "+STR$(ERL)+" "+REPORT$;:CLOSE#f%:QUIT
+40 SYS "Wimp_Initialise",310,&4B534154,"Placement",0 TO ,t%
+50 OSCLI "Set ScreenTwo$PrimaryWidth 1920":OSCLI "Set ScreenTwo$SecondaryLeft 0"
+60 OSCLI "WimpMode X640 Y480 C16M EX1 EY1 F60"
+70 OSCLI "WimpMode X1920 Y1080 C16M EX1 EY1 F60"
+80 PROCtest(0):PROCtest(1)
+90 BPUT#f%,"DONE";:CLOSE#f%:SYS "Wimp_CloseDown",t%,&4B534154:QUIT
+100 DEF PROCtest(first%)
+110 PROCmake(&FF000012):fr%=h%:PROCmake(&80000020):pg%=h%
+120 IF first%=0 THEN PROCopen(fr%,-1):PROCopen(pg%,-1) ELSE PROCopen(pg%,-1):PROCopen(fr%,pg%)
+122 IF first%=0 AND (px%<>fx% OR py%<>fy%) THEN ERROR 201,"Stale return"
+130 deadline%=TIME+70:rep%=0:paints%=0
+140 REPEAT
+150 SYS "Wimp_PollIdle",0,e%,deadline% TO reason%
+160 IF reason%=1 THEN PROCredraw
+170 IF reason%=2 THEN PROCreopen
+180 UNTIL TIME>=deadline% OR rep%>2
+190 !b%=fr%:SYS "Wimp_GetWindowState",0,b%
+200 IF b%!28<>pg% THEN ERROR 201,"Page not above frame"
+210 IF paints%=0 THEN ERROR 201,"No page redraw"
+220 PROCline("Paints "+STR$(paints%)+" requests "+STR$(rep%))
+230 IF px%<>fx% OR py%<>fy% THEN PROCline("FAIL caller retains stale pane coordinates") ELSE PROCline("PASS first layout")
+240 !b%=pg%:SYS "Wimp_DeleteWindow",0,b%:!b%=fr%:SYS "Wimp_DeleteWindow",0,b%
+250 ENDPROC
+260 DEF PROCmake(flags%)
+270 FOR i%=0 TO 84 STEP 4:d%!i%=0:NEXT
+280 d%!8=960:d%!12=512:d%!24=-1:d%!28=flags%
+290 d%?32=7:d%?33=2:d%?34=7:d%?35=1:d%?36=3:d%?37=1:d%?38=2:d%?39=0
+300 d%!44=-3000:d%!48=6000:d%!56=&10D:d%!64=1
+310 $title%="Placement":d%!72=title%:d%!76=-1:d%!80=64
+320 SYS "Wimp_CreateWindow",0,d% TO h%
+330 ENDPROC
+340 DEF PROCopen(win%,link%)
+350 !b%=win%:b%!4=156:b%!8=248:b%!12=1116:b%!16=760:b%!20=0:b%!24=0:b%!28=link%
+360 SYS "Wimp_OpenWindow",0,b%
+370 IF win%=fr% THEN fx%=b%!4:fy%=b%!8:PROCline("Frame returned "+STR$(fx%)+","+STR$(fy%)) ELSE px%=b%!4:py%=b%!8:PROCline("Pane returned "+STR$(px%)+","+STR$(py%))
+380 ENDPROC
+390 DEF PROCredraw
+400 win%=!e%:SYS "Wimp_RedrawWindow",0,e% TO more%
+410 WHILE more%
+419 IF win%=pg% AND (px%<>e%!4 OR py%<>e%!8) THEN PROCline("STALE at first paint")
+420 IF win%=pg% THEN paints%+=1:PROCline("Page redraw at "+STR$(e%!4)+","+STR$(e%!8))
+430 SYS "Wimp_GetRectangle",0,e% TO more%
+440 ENDWHILE
+450 ENDPROC
+460 DEF PROCreopen
+470 IF !e%<>fr% THEN ERROR 201,"Unexpected open request"
+480 PROCline("App handling frame layout"):rep%+=1:SYS "Wimp_OpenWindow",0,e%
+490 fx%=e%!4:fy%=e%!8:!e%=pg%:e%!28=pg%:SYS "Wimp_OpenWindow",0,e%
+500 px%=e%!4:py%=e%!8
+510 ENDPROC
+520 DEF PROCline(s$)
+530 BPUT#f%,s$;:BPUT#f%,10:SYS "OS_Args",255,f%
+540 ENDPROC

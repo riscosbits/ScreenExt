@@ -1,0 +1,71 @@
+10 root$="HostFS::HostFS.$.":f%=OPENOUT(root$+"DocLayout"):t%=0
+20 DIM e% 255,d% 91,b% 63,title% 63
+30 ON ERROR BPUT#f%,"ERROR "+STR$(ERL)+" "+REPORT$;:CLOSE#f%:QUIT
+40 SYS "Wimp_Initialise",310,&4B534154,"Placement",0 TO ,t%
+50 OSCLI "Set ScreenTwo$PrimaryWidth 1920":OSCLI "Set ScreenTwo$SecondaryLeft 0"
+60 OSCLI "WimpMode X640 Y480 C16M EX1 EY1 F60"
+70 OSCLI "WimpMode X1920 Y1080 C16M EX1 EY1 F60"
+71 DIM vars% 19,vals% 15
+72 !vars%=11:vars%!4=12:vars%!8=4:vars%!12=5:vars%!16=-1
+73 SYS "OS_ReadVduVariables",vars%,vals%
+74 BPUT#f%,STR$((!vals%+1)<<vals%!8)+" x "+STR$((vals%!4+1)<<vals%!12);:BPUT#f%,10
+80 PROCmake(&80000240,1300,856):iris%=h%
+90 PROCopen(1270,76,1300,856,-1,310,"Iris")
+100 PROCopen(1270,76,1300,856,-1,310,"Iris second layout")
+110 PROCopen(2140,120,1300,856,-1,2140,"Move to HDMI1")
+120 PROCmake(&80000040,800,450):PROCopen(1520,314,800,450,-1,560,"Splash")
+130 PROCmake(&FF000012,960,512):frame%=h%:PROCopen(100,288,960,512,-1,460,"Frame")
+132 fx%=b%!4:fy%=b%!8:fw%=b%!12-fx%:fh%=b%!16-fy%
+140 PROCmake(&80000020,960,512):PROCopen(100,288,fw%,fh%,-1,fx%,"Page with separate open")
+145 IF b%!8<>fy% OR b%!16<>fy%+fh% OR b%!4<>fx% OR b%!12<>fx%+fw% THEN ERROR 201,"Page split from frame"
+146 PROCopen(2000,120,fw%,fh%,-1,2000,"Subsequent pane move")
+147 PROCmake(&80000020,960,512):page%=h%:PROCopen(156,248,960,512,-1,156,"Pane opened first")
+148 PROCmake(&FF000012,960,512):PROCopen(156,248,960,512,page%,516,"Frame opened behind pane")
+149 PROCverify(page%)
+
+150 IF b%!8<>fy%-40 THEN ERROR 201,"Wrong vertical step"
+151 PROCmake(&80000040,500,250):PROCopen(420,632,500,250,-1,420,"Local untitled")
+160 PROCmake(&80000040,4300,970):PROCopen(-230,56,4300,970,-1,-230,"Oversized")
+161 PROCmake(&FF000012,960,512):PROCopen(212,208,960,512,-1,572,"Cumulative frame")
+162 IF b%!8<>fy%-80 THEN ERROR 201,"Wrong cumulative step"
+163 PROCmake(&80000020,960,512):PROCopen(212,208,960,512,-1,572,"Cumulative page")
+164 PROCmake(&80000020,960,48):PROCopen(156,248,960,48,-1,156,"Separate toolbar")
+165 PROCmake(&FF000012,960,512):PROCopen(212,208,960,512,-1,628,"Repeated request")
+166 PROCmake(&80000020,960,512):PROCopen(628,704,960,512,-1,628,"Already correct page")
+170 OSCLI "Set ScreenTwo$SecondaryLeft 1"
+180 OSCLI "WimpMode X640 Y480 C16M EX1 EY1 F60"
+190 OSCLI "WimpMode X1920 Y1080 C16M EX1 EY1 F60"
+200 PROCmake(&80000040,800,450):PROCopen(1520,314,800,450,-1,2480,"Left layout")
+201 PROCmake(&FF000012,960,512):PROCopen(156,248,960,512,-1,2380,"Left frame")
+202 PROCmake(&80000020,960,512):PROCopen(156,248,960,512,-1,2380,"Left page")
+210 OSCLI "Unset ScreenTwo$PrimaryWidth"
+220 OSCLI "WimpMode X640 Y480 C16M EX1 EY1 F60"
+230 OSCLI "WimpMode X1920 Y1080 C16M EX1 EY1 F60"
+240 PROCmake(&80000040,800,450):PROCopen(1520,314,800,450,-1,1520,"Ordinary desktop")
+241 PROCmake(&FF000012,960,512):PROCopen(156,248,960,512,-1,156,"Single frame")
+242 PROCmake(&80000020,960,512):PROCopen(330,480,960,512,-1,330,"Single page")
+250 BPUT#f%,"DONE";:CLOSE#f%:SYS "Wimp_CloseDown",t%,&4B534154:QUIT
+260 DEF PROCmake(flags%,width%,height%)
+270 FOR i%=0 TO 84 STEP 4:d%!i%=0:NEXT
+280 d%!8=width%:d%!12=height%:d%!24=-1:d%!28=flags%
+290 d%?32=7:d%?33=2:d%?34=7:d%?35=1:d%?36=3:d%?37=1:d%?38=2:d%?39=0
+300 d%!44=-3000:d%!48=6000:d%!56=&10D:d%!64=1
+310 $title%="Placement":d%!72=title%:d%!76=-1:d%!80=64
+320 SYS "Wimp_CreateWindow",0,d% TO h%
+330 ENDPROC
+340 DEF PROCopen(x%,y%,width%,height%,link%,wanted%,label$)
+350 !b%=h%:b%!4=x%:b%!8=y%:b%!12=x%+width%:b%!16=y%+height%:b%!20=0:b%!24=0:b%!28=link%
+360 SYS "Wimp_OpenWindow",0,b%
+370 !b%=h%:SYS "Wimp_GetWindowState",0,b%
+380 result$="PASS ":IF ABS(b%!4-wanted%)>1 OR ABS(b%!12-wanted%-width%)>1 THEN result$="FAIL "
+390 BPUT#f%,result$+label$+" "+STR$(b%!4)+" "+STR$(b%!8)+" "+STR$(b%!12)+" "+STR$(b%!16);:BPUT#f%,10
+400 SYS "OS_Args",255,f%
+410 ENDPROC
+
+420 DEF PROCverify(page%)
+430 LOCAL x%,y%,r%,u%
+440 x%=b%!4:y%=b%!8:r%=b%!12:u%=b%!16
+450 !b%=page%:SYS "Wimp_GetWindowState",0,b%
+460 IF b%!4<>x% OR b%!8<>y% OR b%!12<>r% OR b%!16<>u% THEN ERROR 201,"Pane opened first still split"
+470 BPUT#f%,"PASS Pane-first bounds";:BPUT#f%,10
+480 ENDPROC

@@ -1,0 +1,59 @@
+10 root$="HostFS::HostFS.$.":f%=OPENOUT(root$+"DirtyTest")
+20 ON ERROR PROCline("ERROR "+STR$(ERL)+" "+REPORT$):CLOSE#f%:QUIT
+30 DIM e% 255,d% 99,b% 63
+40 SYS "Wimp_Initialise",310,&4B534154,"Impression Style",0 TO ,t%
+50 FOR side%=0 TO 1
+60 PROCmode(side%)
+70 FOR i%=0 TO 92 STEP 4:d%!i%=0:NEXT
+80 d%!8=1200:d%!12=800:d%!24=-1:d%!28=&80000040
+90 d%?32=7:d%?33=2:d%?34=7:d%?35=1:d%?36=3:d%?37=1:d%?38=2:d%?39=0
+100 d%!44=-800:d%!48=1200
+110 SYS "Wimp_CreateWindow",0,d% TO h%
+120 c%=960+1920*side%
+130 !b%=h%:b%!4=c%-600:b%!8=680:b%!12=c%+600:b%!16=1480:b%!20=0:b%!24=0:b%!28=-1
+140 SYS "Wimp_OpenWindow",0,b%
+150 PROCdrain:PROCdrain:IF seen% THEN ERROR 201,"Spurious repaint"
+160 SYS "OS_ServiceCall",0,&8004F
+170 PROCread(c%,"First alert")
+180 PROCread(1920,"Mouse")
+190 SYS "OS_ServiceCall",1,&8004F
+200 PROCdrain:IF seen%=0 THEN ERROR 201,"No dismissal repaint"
+210 PROCline("PASS redraw "+STR$c%)
+220 PROCdrain:IF seen% THEN ERROR 201,"Repeating repaint"
+230 SYS "Wimp_DeleteWindow",0,b%
+232 NEXT
+234 PROCmode(-1)
+236 PROCline("DONE"):CLOSE#f%:SYS "Wimp_CloseDown",t%,&4B534154:QUIT
+240 DEF PROCmode(side%)
+250 IF side%<0 THEN OSCLI "Unset ScreenTwo$PrimaryWidth" ELSE OSCLI "Set ScreenTwo$PrimaryWidth 1920"
+260 OSCLI "Set ScreenTwo$SecondaryLeft "+STR$(side% AND 1)
+270 OSCLI "WimpMode X640 Y480 C16M EX1 EY1 F60"
+280 OSCLI "WimpMode X1920 Y1080 C16M EX1 EY1 F60"
+290 ENDPROC
+480 DEF PROCread(want%,name$)
+490 LOCAL m%,x%,y%,ex%,ey%
+500 SYS "OS_Byte",135 TO ,,m%
+510 SYS "OS_ReadModeVariable",m%,4 TO ,,ex%
+520 SYS "OS_ReadModeVariable",m%,5 TO ,,ey%
+530 SYS "OS_ReadModeVariable",m%,11 TO ,,x%
+540 SYS "OS_ReadModeVariable",m%,12 TO ,,y%
+550 IF x%+1<>want% OR y%<>1079 OR ex%<>1 OR ey%<>1 THEN ERROR 201,name$+" got "+STR$(x%+1)+" expected "+STR$want%
+560 PROCline("PASS "+name$+" "+STR$(x%+1))
+570 ENDPROC
+580 DEF PROCline(a$)
+590 BPUT#f%,a$;:BPUT#f%,10:SYS "OS_Args",255,f%
+600 ENDPROC
+610 DEF PROCdrain
+620 LOCAL deadline%,event%,more%
+630 seen%=0:deadline%=TIME+20
+640 REPEAT
+650 SYS "Wimp_PollIdle",0,e%,deadline% TO event%
+660 IF event%=1 THEN
+670 SYS "Wimp_RedrawWindow",0,e% TO more%
+680 WHILE more%
+690 IF e%!28<=c% AND e%!36>c% AND e%!32<=1080 AND e%!40>1080 THEN seen%=1
+700 SYS "Wimp_GetRectangle",0,e% TO more%
+710 ENDWHILE
+720 ENDIF
+730 UNTIL TIME>=deadline%
+740 ENDPROC

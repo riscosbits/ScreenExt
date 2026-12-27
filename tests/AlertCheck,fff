@@ -1,0 +1,60 @@
+10 root$="HostFS::HostFS.$.":f%=OPENOUT(root$+"FirstAuto")
+20 ON ERROR PROCline("ERROR "+STR$(ERL)+" "+REPORT$):CLOSE#f%:QUIT
+30 DIM e% 255
+40 SYS "Wimp_Initialise",310,&4B534154,"Impression Style",0 TO ,t%
+50 PROCmode(0)
+60 PROCcase(960,"First alert")
+70 PROCcase(960,"Repeat alert")
+80 SYS "OS_ServiceCall",0,&8004F
+90 SYS "OS_ServiceCall",1,&8004F
+100 PROCread(1920,"Cancelled without read")
+110 SYS "OS_ServiceCall",0,&8004F
+120 PROCpoll
+130 PROCread(1920,"Poll without end")
+140 PROCmode(1)
+150 PROCcase(2880,"Left layout")
+160 PROCmode(-1)
+170 PROCcase(1920,"Single desktop")
+180 SYS "Wimp_CloseDown",t%,&4B534154
+190 SYS "Wimp_Initialise",310,&4B534154,"Impression Style Plus",0 TO ,t%
+200 PROCmode(0)
+210 PROCcase(1920,"Different task")
+220 PROCmode(-1)
+230 PROCline("DONE"):CLOSE#f%:SYS "Wimp_CloseDown",t%,&4B534154:QUIT
+240 DEF PROCmode(side%)
+250 IF side%<0 THEN OSCLI "Unset ScreenTwo$PrimaryWidth" ELSE OSCLI "Set ScreenTwo$PrimaryWidth 1920"
+260 OSCLI "Set ScreenTwo$SecondaryLeft "+STR$(side% AND 1)
+270 OSCLI "WimpMode X640 Y480 C16M EX1 EY1 F60"
+280 OSCLI "WimpMode X1920 Y1080 C16M EX1 EY1 F60"
+290 ENDPROC
+300 DEF PROCcase(want%,label$)
+310 PROCread(1920,"Before")
+320 SYS "OS_ServiceCall",0,&8004F
+330 PROCread(want%,label$)
+340 SYS "OS_ReadModeVariable",-1,11 TO ,,real%
+350 IF real%<>1919 THEN ERROR 201,"Real width changed"
+360 PROCread(1920,"Pointer bounds")
+370 SYS "OS_ServiceCall",1,&8004F
+380 PROCread(1920,"After")
+390 PROCpoll
+400 ENDPROC
+410 DEF PROCpoll
+420 LOCAL until%,event%
+430 until%=TIME+5
+440 REPEAT
+450 SYS "Wimp_PollIdle",0,e%,until% TO event%
+460 UNTIL TIME>=until%
+470 ENDPROC
+480 DEF PROCread(want%,name$)
+490 LOCAL m%,x%,y%,ex%,ey%
+500 SYS "OS_Byte",135 TO ,,m%
+510 SYS "OS_ReadModeVariable",m%,4 TO ,,ex%
+520 SYS "OS_ReadModeVariable",m%,5 TO ,,ey%
+530 SYS "OS_ReadModeVariable",m%,11 TO ,,x%
+540 SYS "OS_ReadModeVariable",m%,12 TO ,,y%
+550 IF x%+1<>want% OR y%<>1079 OR ex%<>1 OR ey%<>1 THEN ERROR 201,name$+" got "+STR$(x%+1)+" expected "+STR$want%
+560 PROCline("PASS "+name$+" "+STR$(x%+1))
+570 ENDPROC
+580 DEF PROCline(a$)
+590 BPUT#f%,a$;:BPUT#f%,10:SYS "OS_Args",255,f%
+600 ENDPROC
