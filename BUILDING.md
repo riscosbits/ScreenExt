@@ -80,3 +80,10 @@ On a Pi, check that the first missing-font alert appears on HDMI0 after a
 restart. Check that OK works, the background repaints and the pointer
 can still move onto HDMI1. Leave the standalone ExtAlert diagnostic
 unloaded during this check.
+
+## Licence files
+
+The package step copies LICENSE and NOTICES.md into !ScreenExt as the
+RISC OS text files Licence and Notices. A ZIP build rejects missing or
+outdated copies. The upstream sources stay intact. The staging scripts
+mark modified assembly files before they are assembled.

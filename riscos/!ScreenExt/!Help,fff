@@ -45,3 +45,10 @@ when the current mode supports it. ExtLog records the capture path
 and the last extension session. StartupLog records the ROM match
 and the result of loading the two patches. To disable the startup loader,
 remove !!!ScrnExt from PreDesk and restart normally.
+
+Licence
+-------
+
+ScreenExt is licensed under the Apache License, Version 2.0.
+See Licence and Notices inside !ScreenExt for the full terms and
+the BSD 3-Clause components. Keep both files with the application.

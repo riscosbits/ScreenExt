@@ -93,6 +93,11 @@ Echo ScreenExt build complete {{ > {native}SSWide.BuildDone }}
     print(f"Staged {hostfs / 'SSExtBuild,feb'}")
 
 
+def licence_files():
+    return {"Licence,fff": (root / "LICENSE").read_bytes(),
+            "Notices,fff": (root / "NOTICES.md").read_bytes()}
+
+
 def package(hostfs, destination):
     if b"ScreenExt build complete" not in (hostfs / "SSWide/BuildDone,ffd").read_bytes():
         raise ValueError("The native build did not complete")
@@ -115,6 +120,7 @@ def package(hostfs, destination):
         raise ValueError("SecondScreen was built with an incorrect SWI base")
     pack_into("<I", driver, 8, unpack_from("<I", driver, 8)[0] & ~(1 << 31))
     files = {path.name: path.read_bytes() for path in resources.iterdir() if path.is_file()}
+    files.update(licence_files())
     if "!Sprites22,ff9" not in files:
         raise ValueError("The ScreenExt sprite source is missing")
     files.update({"BCMSoft,ffa": driver, "WimpView,ffa": wimp, "SecondScreen,ffa": module,
@@ -133,6 +139,10 @@ def release_zip(package_dir, destination, release_date):
     stamp = int((moment - epoch).total_seconds()) * 100
     files = []
     names = set()
+    for name, expected in licence_files().items():
+        path = package_dir / "!ScreenExt" / name
+        if not expected.strip() or not path.is_file() or path.read_bytes() != expected:
+            raise ValueError(f"Missing or stale {name}. Run the package step again.")
     for path in sorted((package_dir / "!ScreenExt").iterdir()):
         name, separator, suffix = path.name.rpartition(",")
         if (not path.is_file() or not separator or not name or len(suffix) != 3 or

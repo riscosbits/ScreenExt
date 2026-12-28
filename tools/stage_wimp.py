@@ -18,7 +18,10 @@ def replace_once(path, old, new):
     after = new.encode("ascii").replace(b"\n", ending)
     if data.count(before) != 1:
         raise RuntimeError(f"Unexpected upstream source at {path}")
-    path.write_bytes(data.replace(before, after, 1))
+    # Both module generators patch staged assembly, never the vendor tree.
+    notice = b"; Modified by the ScreenExt project for dual-display support." + ending
+    changed = data.replace(before, after, 1)
+    path.write_bytes(changed if changed.startswith(notice) else notice + changed)
 
 
 def apply_viewport(wimp):

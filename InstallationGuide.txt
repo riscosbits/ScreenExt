@@ -239,3 +239,12 @@ normal startup. For desktop extension problems, check ExtLog.
 If StartupLog says the loader must run before desktop tasks, check
 the location of !!!ScrnExt and the boot order. Run Install from the
 desktop to put the loader in PreDesk.
+
+Licence
+-------
+
+ScreenExt is licensed under the Apache License, Version 2.0. The full
+text is in Licence inside !ScreenExt. Notices identifies the modified
+RISC OS modules and includes the BSD 3-Clause terms for parts of
+BCMVideo, BCMSupport, VCHIQ and other build headers. Keep both files
+with the application when you pass it on.

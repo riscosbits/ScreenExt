@@ -14,3 +14,9 @@ ScreenExt 0.5.9 centres the Iris browser and the Iris and Impression Style start
 - [tools](tools) contains the build entry point, the BCMVideo and WindowManager patch generators and the ARM source they add.
 - [tests](tests) contains native validation and desktop diagnostics.
 - [vendor/ROOL](vendor/ROOL) contains the pinned upstream inputs used by the module builds. [Third-party notices](NOTICES.md)
+
+## Licence
+
+ScreenExt and SecondScreen are licensed under the [Apache License, Version 2.0](LICENSE). This covers the original project work and the ScreenExt modifications. WimpView derives from the Apache-licensed WindowManager. BCMSoft derives from BCMVideo, which contains both Apache 2.0 and BSD 3-Clause material.
+
+See [third-party notices](NOTICES.md) for the BSD 3-Clause terms, including the BCMSupport and VCHIQ protocol definitions. Files under [vendor/ROOL](vendor/ROOL) retain their upstream licences. Keep the Licence and Notices files inside !ScreenExt when redistributing the application.
