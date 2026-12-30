@@ -1,14 +1,22 @@
-10 REM ScreenExt PreDesk: select and load a tested pair before desktop tasks.
+10 REM ScreenExt PreDesk loader trial 1. Module fingerprints are diagnostic only.
 20 root$="<Boot$ToBeTasks>.!ScreenExt.":log%=0:stage%=0
 30 ON ERROR PROCrecover(REPORT$):QUIT
 40 log%=OPENOUT(root$+"StartupLog"):IF log%=0 THEN QUIT
+45 PROCline("ScreenExt 0.5.9 loader trial 1")
 50 SYS "Wimp_ReadSysInfo",0 TO tasks%
 60 IF tasks%<>0 THEN ERROR 201,"ScreenExt startup must run before desktop tasks"
 70 stockVideo%=FNmodule("BCMVideo"):stockWimp%=FNmodule("WindowManager")
-80 videoSig$=FNromsignature(stockVideo%):wimpSig$=FNromsignature(stockWimp%)
-90 PROCline("ROM BCMVideo "+videoSig$+", WindowManager "+wimpSig$)
-100 profile$=FNpair(videoSig$,wimpSig$)
-110 IF profile$="" THEN ERROR 201,"No tested ScreenExt pair for these ROM modules"
+75 videoSize%=FNromsize(stockVideo%):wimpSize%=FNromsize(stockWimp%)
+80 PROCline("ROM BCMVideo "+FNsignature(stockVideo%,videoSize%)+", WindowManager "+FNsignature(stockWimp%,wimpSize%))
+82 IF videoSize%=0 THEN ERROR 201,"Missing or invalid stock BCMVideo in ROM"
+84 IF wimpSize%=0 THEN ERROR 201,"Missing or invalid stock WindowManager in ROM"
+86 videoVer$=FNversion(stockVideo%,videoSize%,"BCMVideo")
+88 wimpVer$=FNversion(stockWimp%,wimpSize%,"WindowManager")
+90 board%=FNboard:PROCline("Board revision &"+STR$~board%)
+92 IF board%=0 THEN ERROR 201,"Could not read Pi revision from BCMSupport"
+94 IF NOT FNsupported(board%) THEN ERROR 201,"Requires a Pi 4B, Pi 400 or Compute Module 4"
+100 profile$=FNpair(videoVer$,videoSize%,wimpVer$,wimpSize%)
+110 IF profile$="" THEN ERROR 201,"Unsupported ROM module versions or sizes"
 120 PROCline("ROM profile: "+profile$)
 130 PROCcheckfile(root$+driverFile$):PROCcheckfile(root$+wimpFile$)
 140 PROCline("Both module files verified: "+driverFile$+" and "+wimpFile$)
@@ -42,27 +50,76 @@
 490 WHILE ?p% AND LEN(s$)<120:s$+=CHR$(?p%):p%+=1:ENDWHILE
 500 =s$
 
-600 DEF FNromsignature(base%)
-610 REM Fingerprint the length and both halves of a stock ROM module.
-620 LOCAL size%,mid%,first%,last%,flags%
-630 IF base%<&FC000004 OR base%>&FC7FFFE4 THEN =""
+510 DEF FNfield(base%,size%,offset%)
+512 LOCAL pos%,s$
+514 pos%=base%!offset%:s$=""
+516 IF pos%<28 OR pos%>=size% THEN =""
+518 WHILE pos%<size% AND LEN(s$)<120
+520 IF base%?pos%=0 THEN =s$
+522 s$+=CHR$(base%?pos%):pos%+=1
+524 ENDWHILE
+526 =""
+
+530 DEF FNversion(base%,size%,expected$)
+532 LOCAL title$,help$,i%,v$
+534 title$=FNfield(base%,size%,16):help$=FNfield(base%,size%,20)
+536 IF title$<>expected$ THEN ERROR 201,"Invalid ROM module name for "+expected$
+538 i%=INSTR(help$,CHR$(9)):IF i%=0 THEN ERROR 201,"No version field for "+expected$
+540 WHILE i%<=LEN(help$) AND ASC(MID$(help$,i%,1))<=32:i%+=1:ENDWHILE
+542 v$=""
+544 WHILE i%<=LEN(help$) AND ASC(MID$(help$,i%,1))>32
+546 v$+=MID$(help$,i%,1):i%+=1
+548 ENDWHILE
+550 PROCline("Stock "+title$+" "+v$+", size &"+STR$~size%)
+552 =v$
+
+600 DEF FNromsize(base%)
+610 REM Require a stock ROM module and validate its complete range first.
+620 LOCAL size%,flags%
+630 IF base%<&FC000004 OR base%>&FC7FFFE4 THEN =0
 640 SYS "XOS_ValidateAddress",base%-4,base%+23 TO ;flags%
-650 IF flags% AND 3 THEN =""
+650 IF flags% AND 3 THEN =0
 660 size%=!(base%-4)-4
-670 IF size%<28 OR size%>&100000 OR base%>&FC800000-size% THEN =""
+670 IF size%<28 OR size%>&100000 OR base%>&FC800000-size% THEN =0
 680 SYS "XOS_ValidateAddress",base%,base%+size%-1 TO ;flags%
-690 IF flags% AND 3 THEN =""
+690 IF flags% AND 3 THEN =0
+692 =size%
+
+694 DEF FNsignature(base%,size%)
+696 LOCAL mid%,first%,last%,flags%
+698 IF size%=0 THEN ="unavailable"
 700 mid%=base%+size% DIV 2
-710 SYS "OS_CRC",0,base%,mid%,1 TO first%
-720 SYS "OS_CRC",0,mid%,base%+size%,1 TO last%
+710 SYS "XOS_CRC",0,base%,mid%,1 TO first%;flags%
+712 IF flags% AND 1 THEN ="CRC unavailable"
+720 SYS "XOS_CRC",0,mid%,base%+size%,1 TO last%;flags%
+722 IF flags% AND 1 THEN ="CRC unavailable"
 730 =STR$~size%+"/"+STR$~first%+"/"+STR$~last%
 
-800 DEF FNpair(video$,wimp$)
-810 LOCAL name$,videoSig$,wimpSig$
+740 DEF FNboard
+742 REM Read only the firmware board revision, as in src/probe.c.
+744 LOCAL p%,flags%
+746 IF FNmodule("BCMSupport")=0 THEN =0
+748 DIM p% 27
+750 !p%=28:p%!4=0:p%!8=&10002:p%!12=4:p%!16=0:p%!20=0:p%!24=0
+752 SYS "XBCMSupport_SendTempPropertyBuffer",p%,p% TO ;flags%
+754 IF flags% AND 1 THEN =0
+756 =FNrevision(p%)
+760 DEF FNrevision(p%)
+762 IF !p%<>28 OR p%!4<>&80000000 OR p%!8<>&10002 OR p%!12<>4 THEN =0
+764 IF p%!16<>&80000004 OR p%!24<>0 THEN =0
+766 =p%!20
+770 DEF FNsupported(board%)
+772 LOCAL model%
+774 model%=(board% >> 4) AND &FF
+776 IF (board% AND &80F000)<>&803000 THEN =FALSE
+778 =(model%=&11 OR model%=&13 OR model%=&14)
+
+800 DEF FNpair(video$,vSize%,wimp$,wSize%)
+810 LOCAL name$,v$,vs%,w$,ws%
 820 RESTORE 1200
 830 REPEAT
-840 READ name$,videoSig$,wimpSig$,driverFile$,wimpFile$
-850 UNTIL name$="" OR (video$=videoSig$ AND wimp$=wimpSig$)
+840 READ name$,v$,vs%,w$,ws%,driverFile$,wimpFile$
+850 UNTIL name$="" OR (video$=v$ AND vSize%=vs% AND wimp$=w$ AND wSize%=ws%)
 860 =name$
 
 900 DEF PROCline(s$)
@@ -83,7 +140,7 @@
 1050 IF FNmodule(name$)=stock% THEN PROCline("Stock "+name$+" active") ELSE PROCline("Could not restore stock "+name$)
 1060 ENDPROC
 
-1200 DATA "Pi 5.31 with April 2024 Wimp","37A4/ECC7/2AE1","20B48/283F/F752","BCMSoft","WimpView"
-1210 DATA "Pi 5.31 with November 2026 Wimp","37A4/ECC7/2AE1","20C80/694/234A","BCMSoft","WimpView"
-1220 DATA "Pi 5.30 stable","3760/59E5/4754","20B48/283F/1964","BCMSoft","WimpView"
-1230 DATA "","","","",""
+1200 DATA "Pi 5.31 with Wimp 5.87","0.63",&37A4,"5.87",&20B48,"BCMSoft","WimpView"
+1210 DATA "Pi 5.31 with Wimp 5.88","0.63",&37A4,"5.88",&20C80,"BCMSoft","WimpView"
+1220 DATA "Pi 5.30 with Wimp 5.87","0.62",&3760,"5.87",&20B48,"BCMSoft","WimpView"
+1230 DATA "","",0,"",0,"",""

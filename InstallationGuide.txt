@@ -1,5 +1,30 @@
-ScreenExt 0.5.9 installation guide
-==================================
+ScreenExt 0.5.9 installation guide - Loader Trial 1
+==================================================
+
+This trial changes the PreDesk loader. The application, BCMSoft,
+WimpView and SecondScreen are the released 0.5.9 files. The Info
+box still says 0.5.9. Check the first line of StartupLog for
+'ScreenExt 0.5.9 loader trial 1' after restarting.
+
+Before testing, save your work. Back up the existing !ScreenExt
+folder and !Boot.Choices.Boot.PreDesk.!!!ScrnExt outside !Boot.
+Make sure you can access the boot disc if the desktop fails to
+start. A custom ROM can have incompatible changes even when its
+module names, versions and sizes match.
+
+Follow 'Install' below. If upgrading, move the old app out of Tasks
+first. You must run Install in the new app to replace the PreDesk
+loader. Copying the app by itself leaves the old loader in place.
+
+Please send StartupLog after the restart, even if the check fails.
+If both modules loaded, select the ScreenExt icon to extend, then
+select it again to stop. Send ExtLog and say whether HDMI0 stayed
+usable and HDMI1 extended and stopped correctly.
+
+To revert, quit ScreenExt, remove the trial app and its PreDesk
+loader, restore both backups and restart. If startup hangs, remove
+the trial !!!ScrnExt from PreDesk using another boot disc or machine.
+Move the trial app out of Tasks before starting normally again.
 
 This package uses !!!ScrnExt to load the patched modules. The Info box
 reports version 0.5.9. Keep the packaged executable and patched
@@ -85,19 +110,24 @@ appears as config/txt.
 Supported Pi ROMs
 -----------------
 
-The startup loader identifies both stock modules by their contents.
-It recognises these stock combinations.
+The loader checks the board revision against the same Pi 4B, Pi 400
+and Compute Module 4 models as SecondScreen. It checks the exact
+stock ROM module names, versions and lengths in bytes (hex below).
+The dates and CRC fingerprints do not affect the result.
 
     RISC OS 5.30 stable
-        BCMVideo 0.62 (08 Apr 2024) and WindowManager 5.87 (22 Apr 2024)
+        BCMVideo 0.62 (&3760) and WindowManager 5.87 (&20B48)
 
     RISC OS 5.31 development
-        BCMVideo 0.63 (05 Jun 2024) with either WindowManager
-        5.87 (22 Apr 2024) or 5.88 (21 Nov 2026)
+        BCMVideo 0.63 (&37A4) with either WindowManager
+        5.87 (&20B48) or 5.88 (&20C80)
 
 All three profiles load the same patched BCMVideo 0.63 and
 WindowManager 5.88 into RAM. Use a desktop mode with 16 million
 colours before starting the extension.
+
+Earlier hardware checks (before this loader trial)
+-------------------------------------------------
 
 The 0.5.2 startup was verified on a Pi 4 with the 5.30 stable
 ROM and the 5.31 profile with the November 2026 WindowManager. Both
@@ -192,8 +222,8 @@ What happens at startup
 -----------------------
 
 1. Before desktop tasks start, !Boot runs !!!ScrnExt. The loader
-   fingerprints BCMVideo and WindowManager against the supported ROM
-   profiles and checks that both selected files are present and have
+   checks the Pi and the stock ROM module names, versions and sizes.
+   It checks that both selected files are present and have
    the Module file type. It records the checks in StartupLog.
 
 2. !!!ScrnExt loads the selected BCMVideo, checks that it is active
@@ -228,7 +258,8 @@ If the startup modules do not load
 ----------------------------------
 
 Check StartupLog inside the installed !ScreenExt. It records both
-stock module signatures, the selected ROM profile and the result.
+stock module fingerprints for diagnosis only. It also records the
+module details, Pi revision, selected profile and result when available.
 On an unsupported ROM or a missing module file, the loader logs the
 problem and lets the desktop start with its stock modules.
 
