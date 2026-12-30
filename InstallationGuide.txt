@@ -1,34 +1,22 @@
-ScreenExt 0.5.9 installation guide - Loader Trial 1
-==================================================
+ScreenExt 0.5.10 installation guide
+===================================
 
-This trial changes the PreDesk loader. The application, BCMSoft,
-WimpView and SecondScreen are the released 0.5.9 files. The Info
-box still says 0.5.9. Check the first line of StartupLog for
-'ScreenExt 0.5.9 loader trial 1' after restarting.
+Changes in 0.5.10
+-----------------
 
-Before testing, save your work. Back up the existing !ScreenExt
-folder and !Boot.Choices.Boot.PreDesk.!!!ScrnExt outside !Boot.
-Make sure you can access the boot disc if the desktop fails to
-start. A custom ROM can have incompatible changes even when its
-module names, versions and sizes match.
+ScreenExt now recognises compatible Raspberry Pi ROM builds even when
+their module fingerprints differ. The startup loader checks the Pi
+model and the names, versions and sizes of BCMVideo and WindowManager.
+It records the fingerprints in StartupLog for diagnosis only.
 
-Follow 'Install' below. If upgrading, move the old app out of Tasks
-first. You must run Install in the new app to replace the PreDesk
-loader. Copying the app by itself leaves the old loader in place.
+Custom ROMs can change module behaviour without changing a version
+or size. Back up !ScreenExt and !Boot.Choices.Boot.PreDesk.!!!ScrnExt
+outside !Boot before upgrading. Keep a way to access the boot disc
+if the desktop cannot start.
 
-Please send StartupLog after the restart, even if the check fails.
-If both modules loaded, select the ScreenExt icon to extend, then
-select it again to stop. Send ExtLog and say whether HDMI0 stayed
-usable and HDMI1 extended and stopped correctly.
-
-To revert, quit ScreenExt, remove the trial app and its PreDesk
-loader, restore both backups and restart. If startup hangs, remove
-the trial !!!ScrnExt from PreDesk using another boot disc or machine.
-Move the trial app out of Tasks before starting normally again.
-
-This package uses !!!ScrnExt to load the patched modules. The Info box
-reports version 0.5.9. Keep the packaged executable and patched
-modules together.
+Follow 'Install' below. Run Install inside the new app even if you
+already use ScreenExt. This replaces the copy of !!!ScrnExt in PreDesk.
+Restart normally, then check StartupLog as described in step 5.
 
 Changes in 0.5.9
 ----------------
@@ -45,9 +33,6 @@ The first missing-font warning in Impression Style now appears in full
 on HDMI0. You can click OK or press Return. This change only positions
 the warning. It does not install the missing fonts. No separate helper
 or changes to Impression Style or its ABI module are required.
-
-Upgrading from an earlier version? Follow 'Upgrading or removing'
-below. Restart RISC OS after installation to load the new WimpView.
 
 Changes in 0.5.8
 ----------------
@@ -100,19 +85,18 @@ The Configure window opens on the primary screen while extended.
 Before you install
 ------------------
 
-ScreenExt extends the RISC OS desktop onto HDMI1 on a Raspberry Pi 4
-or Pi 400. Connect both monitors before starting the Pi. The SD card's
-config.txt needs the following setting. In the RISC OS Filer the file
-appears as config/txt.
+ScreenExt extends the RISC OS desktop onto HDMI1. Connect both
+monitors before starting the Pi. Add the following line to config.txt
+on the boot SD card. In the RISC OS Filer the file appears as config/txt.
 
     max_framebuffers=2
 
 Supported Pi ROMs
 -----------------
 
-The loader checks the board revision against the same Pi 4B, Pi 400
-and Compute Module 4 models as SecondScreen. It checks the exact
-stock ROM module names, versions and lengths in bytes (hex below).
+The startup loader accepts the Raspberry Pi 4B, Pi 400 and Compute
+Module 4. It checks the stock ROM module names, versions and lengths
+in bytes (hex below).
 The dates and CRC fingerprints do not affect the result.
 
     RISC OS 5.30 stable
@@ -126,8 +110,16 @@ All three profiles load the same patched BCMVideo 0.63 and
 WindowManager 5.88 into RAM. Use a desktop mode with 16 million
 colours before starting the extension.
 
-Earlier hardware checks (before this loader trial)
--------------------------------------------------
+Hardware checks
+---------------
+
+The new loader passed a normal restart on a Pi 4B running RISC OS
+5.31 with BCMVideo 0.63 and WindowManager 5.88. Both replacement
+modules loaded into RAM. The desktop extended from 1920 x 1080 to
+3840 x 1080, and the first full HDMI1 frame matched firmware readback.
+Stopping the extension released HDMI1 and restored the original desktop.
+
+The following checks used earlier ScreenExt versions.
 
 The 0.5.2 startup was verified on a Pi 4 with the 5.30 stable
 ROM and the 5.31 profile with the November 2026 WindowManager. Both
@@ -160,10 +152,11 @@ Install
 
 4. Restart normally from the RISC OS desktop. The ScreenExt icon
    should appear between Display Manager and Task Manager. Choose Info
-   from its menu to check the version is 0.5.9.
+   from its menu to check the version is 0.5.10.
 
-5. Open StartupLog inside the installed !ScreenExt. Look for these
-   three lines. The addresses after the first two will vary.
+5. Open StartupLog inside the installed !ScreenExt. The first line
+   should read 'ScreenExt 0.5.10'. Look for the following lines too.
+   The addresses after the first two will vary.
 
        Patched BCMVideo active at &...
        Patched WindowManager active at &...
@@ -262,6 +255,12 @@ stock module fingerprints for diagnosis only. It also records the
 module details, Pi revision, selected profile and result when available.
 On an unsupported ROM or a missing module file, the loader logs the
 problem and lets the desktop start with its stock modules.
+
+If the version at the top of StartupLog is missing or out of date,
+check that you ran Install from the new app on the active boot disc.
+If the loader rejects a board or module combination, include the
+complete StartupLog when reporting it. For problems after both modules
+load, include ExtLog too.
 
 !!!ScrnExt runs at each boot. If startup freezes during a module load,
 disable the loader by removing !!!ScrnExt from PreDesk before retrying

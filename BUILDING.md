@@ -27,7 +27,7 @@ The packager checks the build and test receipts, then writes `build/package/!Scr
 Create the downloadable ZIP from the checked package.
 
 ```sh
-python tools/build_screenext.py zip build/package build/ScreenExt-0.5.9.zip --date 2026-12-27
+python tools/build_screenext.py zip build/package build/ScreenExt-0.5.10.zip --date 2026-12-30
 ```
 
 The ZIP stores native filenames and Acorn filetype metadata. Its
@@ -37,9 +37,15 @@ checksum manifest uses the filenames in the archive.
 
 Copy the app through RISC OS HostFS so the comma suffixes are translated to RISC OS file types. To copy through a transport that discards file types, assign the types from the suffixes after copying. The file types used here are Obey `&FEB`, Text `&FFF`, BASIC `&FFB`, Absolute `&FF8`, Module `&FFA` and Sprite `&FF9`.
 
-On the Pi, check that the SD card's `config.txt` contains `max_framebuffers=2` and that HDMI1 is connected at startup. Put `!ScreenExt` in the existing `!Boot`'s `Boot.Tasks` directory, run its **Install** file, and restart RISC OS normally. Install copies `!!!ScrnExt` to PreDesk. The loader checks both stock module fingerprints and both patch files before trying either load. See the application's `!Help` for controls and log locations.
+On the Pi, check that the SD card's `config.txt` contains `max_framebuffers=2` and that HDMI1 is connected at startup. Put `!ScreenExt` in the existing `!Boot`'s `Boot.Tasks` directory, run its **Install** file, and restart RISC OS normally. Install copies `!!!ScrnExt` to PreDesk. The loader checks the board revision, ROM module names, versions, byte lengths and both patch files before trying either load. It records the stock module fingerprints for diagnosis only. See the application's `!Help` for controls and log locations.
+
+## Loader checks
+
+Run `python tests/loader_trial.py /path/to/rpcemu/hostfs` with the local stock module samples named in the script. In an isolated RPCEmu session, run `BASIC -quit HostFS::HostFS.$.TrialCheck`. Check `TrialLog` for 63 passing checks. The harness uses RAM copies of the ROM modules and simulated board replies. It does not install either patch.
 
 ## Hardware validation
+
+On a Pi 4B with the 5.31 ROM, the loader used for 0.5.10 identified BCMVideo 0.63 and WindowManager 5.88 after a normal restart. StartupLog confirmed that both replacements loaded. ExtLog recorded a 3840 × 1080 desktop, a matching first frame on HDMI1, successful release and restoration of the 1920 × 1080 desktop. The release loader differs from the tested copy only in its opening comment and log heading.
 
 The earlier Pi 4B test used the stock 5.31 ROM and RAM-loaded modules. At 1440 × 900 with Extend Left, the native test moved a stock Filer window across the displays while HDMI1 held its 1920 × 1080 at 60 Hz signal. The ten-minute soak used three verified DMA buffers in RGB mode and released HDMI1 at the end.
 

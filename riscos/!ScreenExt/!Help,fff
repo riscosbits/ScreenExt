@@ -7,13 +7,13 @@ both screens, please report it at https://easybug.riscosbits.co.uk
 Select ScreenExt from the Product list, even if the problem appears
 in another application.
 
-ScreenExt 0.5.9 - Loader Trial 1
+ScreenExt 0.5.10
 
-Back up the app and PreDesk loader before installing this trial.
-Run Install, restart and check StartupLog for the trial heading.
+Back up the app and PreDesk loader before upgrading. Run Install in
+the new app, restart and check that StartupLog begins with ScreenExt 0.5.10.
 The loader checks the Pi model and stock module names, versions and
 sizes. It records the fingerprints for diagnosis only. See the
-installation guide for testing and recovery instructions.
+installation guide for supported combinations and recovery instructions.
 
 Select the icon between Display Manager and Task Manager to extend the desktop
 onto HDMI1. Select it again to return to one screen. Menu opens the
