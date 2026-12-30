@@ -95,6 +95,11 @@ It recognises these stock combinations.
         BCMVideo 0.63 (05 Jun 2024) with either WindowManager
         5.87 (22 Apr 2024) or 5.88 (21 Nov 2026)
 
+Some builds of the April 2024 WindowManager differ only in the dates
+of four embedded font files. If the usual check fails, the loader
+checks this layout again without those dates. It still checks the
+font data, filetypes and both module fingerprints.
+
 All three profiles load the same patched BCMVideo 0.63 and
 WindowManager 5.88 into RAM. Use a desktop mode with 16 million
 colours before starting the extension.
@@ -231,6 +236,12 @@ Check StartupLog inside the installed !ScreenExt. It records both
 stock module signatures, the selected ROM profile and the result.
 On an unsupported ROM or a missing module file, the loader logs the
 problem and lets the desktop start with its stock modules.
+
+If ExtLog says that full-width mode requires the lab builds, look
+in StartupLog for 'DONE: both ScreenExt modules loaded'. If you see
+'No tested ScreenExt pair' instead, send the complete StartupLog
+with your report, including any line about font dates. After updating
+the loader, run Install again to copy it into PreDesk, then restart.
 
 !!!ScrnExt runs at each boot. If startup freezes during a module load,
 disable the loader by removing !!!ScrnExt from PreDesk before retrying
