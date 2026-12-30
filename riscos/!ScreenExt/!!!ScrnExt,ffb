@@ -7,7 +7,7 @@
 70 stockVideo%=FNmodule("BCMVideo"):stockWimp%=FNmodule("WindowManager")
 80 videoSig$=FNromsignature(stockVideo%):wimpSig$=FNromsignature(stockWimp%)
 90 PROCline("ROM BCMVideo "+videoSig$+", WindowManager "+wimpSig$)
-100 profile$=FNpair(videoSig$,wimpSig$)
+100 profile$=FNpair(videoSig$,wimpSig$,stockWimp%)
 110 IF profile$="" THEN ERROR 201,"No tested ScreenExt pair for these ROM modules"
 120 PROCline("ROM profile: "+profile$)
 130 PROCcheckfile(root$+driverFile$):PROCcheckfile(root$+wimpFile$)
@@ -57,13 +57,35 @@
 720 SYS "OS_CRC",0,mid%,base%+size%,1 TO last%
 730 =STR$~size%+"/"+STR$~first%+"/"+STR$~last%
 
-800 DEF FNpair(video$,wimp$)
+740 DEF FNfontcrc(base%)
+742 REM April 2024 Wimp only. Hash the second half with four 40-bit dates zeroed.
+744 LOCAL zero%,crc%,start%,offset%,stamp%,i%
+746 DIM zero% 3:!zero%=0:crc%=0:start%=base%+&105A4
+748 RESTORE 1100
+750 FOR i%=1 TO 4
+752 READ offset%:stamp%=base%+offset%
+754 SYS "OS_CRC",crc%,start%,stamp%,1 TO crc%
+756 REM Keep the filetype in the upper three load bytes. Do not write to ROM.
+758 SYS "OS_CRC",crc%,zero%,zero%+1,1 TO crc%
+760 SYS "OS_CRC",crc%,stamp%+1,stamp%+4,1 TO crc%
+762 SYS "OS_CRC",crc%,zero%,zero%+4,1 TO crc%
+764 start%=stamp%+8
+766 NEXT
+768 SYS "OS_CRC",crc%,start%,base%+&20B48,1 TO crc%
+770 PROCline("WindowManager second half excluding font dates: &"+STR$~crc%)
+772 =crc%
+
+800 DEF FNpair(video$,wimp$,base%)
 810 LOCAL name$,videoSig$,wimpSig$
 820 RESTORE 1200
 830 REPEAT
 840 READ name$,videoSig$,wimpSig$,driverFile$,wimpFile$
-850 UNTIL name$="" OR (video$=videoSig$ AND wimp$=wimpSig$)
-860 =name$
+850 IF name$="" OR (video$=videoSig$ AND wimp$=wimpSig$) THEN =name$
+852 IF video$=videoSig$ AND LEFT$(wimp$,11)="20B48/283F/" AND LEFT$(wimpSig$,11)="20B48/283F/" THEN
+854   IF FNfontcrc(base%)=&3DE6 THEN =name$
+856   =""
+858 ENDIF
+860 UNTIL FALSE
 
 900 DEF PROCline(s$)
 910 IF log% THEN BPUT#log%,s$;:BPUT#log%,10:SYS "OS_Args",255,log%
@@ -83,6 +105,8 @@
 1050 IF FNmodule(name$)=stock% THEN PROCline("Stock "+name$+" active") ELSE PROCline("Could not restore stock "+name$)
 1060 ENDPROC
 
+1090 REM Fonts.WIMPSymbol load words for Encoding, f240x120, IntMetrics and Outlines.
+1100 DATA &19314,&19C54,&19DBC,&19F78
 1200 DATA "Pi 5.31 with April 2024 Wimp","37A4/ECC7/2AE1","20B48/283F/F752","BCMSoft","WimpView"
 1210 DATA "Pi 5.31 with November 2026 Wimp","37A4/ECC7/2AE1","20C80/694/234A","BCMSoft","WimpView"
 1220 DATA "Pi 5.30 stable","3760/59E5/4754","20B48/283F/1964","BCMSoft","WimpView"
