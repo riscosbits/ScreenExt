@@ -147,8 +147,9 @@ Install
 
 3. Hold down Shift and double-click the installed !ScreenExt.
    Double-click Install. It uses Boot$ToBeTasks and Boot$ToBeLoaded
-   to find the active Tasks and PreDesk directories. It copies
-   !!!ScrnExt into PreDesk and removes the earlier ScreenExt hook.
+   to find the active Tasks and PreDesk directories. It replaces
+   any existing !!!ScrnExt with the copy from this app and removes
+   the earlier ScreenExt hook.
 
 4. Restart normally from the RISC OS desktop. The ScreenExt icon
    should appear between Display Manager and Task Manager. Choose Info
@@ -258,6 +259,10 @@ problem and lets the desktop start with its stock modules.
 
 If the version at the top of StartupLog is missing or out of date,
 check that you ran Install from the new app on the active boot disc.
+Compare !!!ScrnExt in PreDesk with the copy inside !ScreenExt. If
+they differ, back up the PreDesk copy outside !Boot, run Install
+again and check the copies match before restarting.
+
 If the loader rejects a board or module combination, include the
 complete StartupLog when reporting it. For problems after both modules
 load, include ExtLog too.

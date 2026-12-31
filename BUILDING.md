@@ -41,6 +41,20 @@ On the Pi, check that the SD card's `config.txt` contains `max_framebuffers=2` a
 
 ## Loader checks
 
+### Installing over an existing PreDesk hook
+
+Use a disposable RPCEmu HostFS root with no existing `InstCheck` directory.
+Run `python tests/install_check.py stage /path/to/hostfs` on the host,
+`*Obey HostFS::HostFS.$.InstCheck.Run` in RISC OS, then
+`python tests/install_check.py verify /path/to/hostfs` on the host.
+The test redirects the installer's two boot directory variables into
+HostFS. It checks a fresh install, replacement of an older hook, an
+equal-date reinstall and rollback over a newer hook. It checks the
+loader bytes and filetype, the source copy and removal of the legacy
+hook. It never runs the loader or changes the active boot sequence.
+
+### Selecting ROM modules
+
 Run `python tests/loader_trial.py /path/to/rpcemu/hostfs` with the local stock module samples named in the script. In an isolated RPCEmu session, run `BASIC -quit HostFS::HostFS.$.TrialCheck`. Check `TrialLog` for 63 passing checks. The harness uses RAM copies of the ROM modules and simulated board replies. It does not install either patch.
 
 ## Hardware validation
