@@ -7,10 +7,11 @@ both screens, please report it at https://easybug.riscosbits.co.uk
 Select ScreenExt from the Product list, even if the problem appears
 in another application.
 
-ScreenExt 0.5.10
+ScreenExt 0.5.11
 
 Back up the app and PreDesk loader before upgrading. Run Install in
-the new app, restart and check that StartupLog begins with ScreenExt 0.5.10.
+the new app to replace the existing !!!ScrnExt file in PreDesk.
+Restart and check that StartupLog begins with ScreenExt 0.5.11.
 The loader checks the Pi model and stock module names, versions and
 sizes. It records the fingerprints for diagnosis only. See the
 installation guide for supported combinations and recovery instructions.

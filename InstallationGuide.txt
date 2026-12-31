@@ -1,22 +1,32 @@
-ScreenExt 0.5.10 installation guide
+ScreenExt 0.5.11 installation guide
 ===================================
+
+Changes in 0.5.11
+-----------------
+
+Install now replaces an existing !!!ScrnExt loader in PreDesk.
+Previously, copying the new app and running Install could leave
+the old loader active. This could prevent a compatible ROM from
+being recognised after restart.
+
+Run Install inside the new !ScreenExt, even if you already have
+0.5.10. You do not need to delete the old loader first. After
+restarting, check that the first line of StartupLog inside the
+installed app reads 'ScreenExt 0.5.11'. See 'Install' below.
+
+Before upgrading, stop the extension and choose Quit. Back up
+!ScreenExt and !Boot.Choices.Boot.PreDesk.!!!ScrnExt outside !Boot.
+Keep a way to access the boot disc if the desktop cannot start.
 
 Changes in 0.5.10
 -----------------
 
-ScreenExt now recognises compatible Raspberry Pi ROM builds even when
-their module fingerprints differ. The startup loader checks the Pi
-model and the names, versions and sizes of BCMVideo and WindowManager.
+ScreenExt recognises compatible Raspberry Pi ROM builds even when
+their module fingerprints differ. The loader checks the Pi model
+and the names, versions and sizes of BCMVideo and WindowManager.
 It records the fingerprints in StartupLog for diagnosis only.
-
-Custom ROMs can change module behaviour without changing a version
-or size. Back up !ScreenExt and !Boot.Choices.Boot.PreDesk.!!!ScrnExt
-outside !Boot before upgrading. Keep a way to access the boot disc
-if the desktop cannot start.
-
-Follow 'Install' below. Run Install inside the new app even if you
-already use ScreenExt. This replaces the copy of !!!ScrnExt in PreDesk.
-Restart normally, then check StartupLog as described in step 5.
+A custom ROM can still change how a module works without changing
+its version or size.
 
 Changes in 0.5.9
 ----------------
@@ -113,11 +123,12 @@ colours before starting the extension.
 Hardware checks
 ---------------
 
-The new loader passed a normal restart on a Pi 4B running RISC OS
-5.31 with BCMVideo 0.63 and WindowManager 5.88. Both replacement
-modules loaded into RAM. The desktop extended from 1920 x 1080 to
-3840 x 1080, and the first full HDMI1 frame matched firmware readback.
-Stopping the extension released HDMI1 and restored the original desktop.
+On a Pi 4B running RISC OS 5.31, the revised installer replaced a
+0.5.9 PreDesk loader with the copy in the 0.5.10 app. Both patched
+modules loaded after a normal restart. The desktop extended from
+1920 x 1080 to 3840 x 1080. The first full HDMI1 frame matched
+firmware readback. Stopping the extension released HDMI1 and
+restored the original desktop.
 
 The following checks used earlier ScreenExt versions.
 
@@ -153,10 +164,10 @@ Install
 
 4. Restart normally from the RISC OS desktop. The ScreenExt icon
    should appear between Display Manager and Task Manager. Choose Info
-   from its menu to check the version is 0.5.10.
+   from its menu to check the version is 0.5.11.
 
 5. Open StartupLog inside the installed !ScreenExt. The first line
-   should read 'ScreenExt 0.5.10'. Look for the following lines too.
+   should read 'ScreenExt 0.5.11'. Look for the following lines too.
    The addresses after the first two will vary.
 
        Patched BCMVideo active at &...

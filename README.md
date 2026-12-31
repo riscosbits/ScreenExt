@@ -4,9 +4,9 @@
 
 Select the ScreenExt icon to start or stop the extension. The **Choices…** window offers RGB or BRG output, a shared desktop resolution and extension to the left or right. **Iconbar** keeps the bar on the primary screen by default and can span both screens as a single bar. HDMI1 retains its startup timing and firmware scales the desktop area while preserving its aspect ratio. Stop the extension before starting another HDMI1 client such as SimplPres Presenter Mode or ScreenTwo mirroring.
 
-ScreenExt 0.5.10 recognises compatible ROM builds by Pi model and stock module names, versions and sizes. Fingerprints remain in StartupLog for diagnosis. When upgrading, run **Install** inside the new app and restart to update the PreDesk loader.
+ScreenExt 0.5.11 fixes an upgrade problem that could leave an older startup loader in PreDesk. Run **Install** inside the new app, restart normally and check that StartupLog begins with **ScreenExt 0.5.11**.
 
-[Download ScreenExt 0.5.10](https://github.com/riscosbits/ScreenExt/releases/download/v0.5.10/ScreenExt-0.5.10.zip) · [Installation guide](InstallationGuide.txt) · [Build and test instructions](BUILDING.md)
+[Download ScreenExt 0.5.11](https://github.com/riscosbits/ScreenExt/releases/download/v0.5.11/ScreenExt-0.5.11.zip) · [Installation guide](InstallationGuide.txt) · [Build and test instructions](BUILDING.md)
 
 ## Source layout
 
