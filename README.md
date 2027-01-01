@@ -4,13 +4,15 @@
 
 Select the ScreenExt icon to start or stop the extension. The **Choices…** window offers RGB or BRG output, a shared desktop resolution and extension to the left or right. **Iconbar** keeps the bar on the primary screen by default and can span both screens as a single bar. HDMI1 retains its startup timing and firmware scales the desktop area while preserving its aspect ratio. Stop the extension before starting another HDMI1 client such as SimplPres Presenter Mode or ScreenTwo mirroring.
 
-ScreenExt 0.5.11 fixes an upgrade problem that could leave an older startup loader in PreDesk. Run **Install** inside the new app, restart normally and check that StartupLog begins with **ScreenExt 0.5.11**.
+ScreenExt 0.5.12 supports two monitors that report the same identity. If prompted, confirm that the monitor showing the desktop is connected to HDMI0. Choose **Cancel** if unsure. ScreenExt asks only when it cannot distinguish the two active monitors by their reported identities.
 
-[Download ScreenExt 0.5.11](https://github.com/riscosbits/ScreenExt/releases/download/v0.5.11/ScreenExt-0.5.11.zip) · [Installation guide](InstallationGuide.txt) · [Build and test instructions](BUILDING.md)
+To upgrade, run **Install** inside the new app, restart normally and check that StartupLog begins with **ScreenExt 0.5.12**.
+
+[Download ScreenExt 0.5.12](https://github.com/riscosbits/ScreenExt/releases/download/v0.5.12/ScreenExt-0.5.12.zip) · [Installation guide](InstallationGuide.txt) · [Build and test instructions](BUILDING.md)
 
 ## Source layout
 
-- [src](src) contains the Wimp app and the shared SecondScreen 0.19 output module.
+- [src](src) contains the Wimp app and the shared SecondScreen 0.20 output module.
 - [riscos/!ScreenExt](riscos/!ScreenExt) contains the app resources, including `!Sprites22,ff9`, and the PreDesk loader.
 - [riscos/legacy-arming](riscos/legacy-arming) preserves the earlier startup scripts for reference.
 - [tools](tools) contains the build entry point, the BCMVideo and WindowManager patch generators and the ARM source they add.

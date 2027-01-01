@@ -144,7 +144,12 @@ static _kernel_oserror *claim(Workspace *ws, _kernel_swi_regs *r, int task, void
     if (ws->owner)
         return &busy;
     if (viewport || (uint32_t)r->r[0] == SS_CLAIM_CHECK_CONNECTION) {
-        if (monitor_status(ws,pw) != SS_MONITOR_READY)
+        int route = monitor_status(ws,pw);
+        /* A positive answer belongs only to this sized desktop claim. Never
+           set confirmed_hdmi0 or relax checks for a later or shared client. */
+        if (route != SS_MONITOR_READY &&
+            !(route == SS_MONITOR_MATCH_BOTH && !ws->monitor.phase && sized &&
+              (uint32_t)r->r[3] == SS_VIEWPORT_CONFIRM_HDMI0))
             return &unavailable;
         ws->busy = 1;
         opened = viewport ? ss_output_open_viewport(out, pw, sized ? (unsigned)r->r[1] : 0,
@@ -344,6 +349,7 @@ _kernel_oserror *module_swi(int reason, _kernel_swi_regs *r, void *pw)
         if ((uint32_t)r->r[0] == SS_STATUS_SIZED_SNAPSHOT) {
             r->r[5] = (int)SS_STATUS_SIZED_SNAPSHOT;
             r->r[6] = (int)SS_STATUS_LARGE_VIEWPORT;
+            r->r[7] = (int)SS_VIEWPORT_CONFIRM_HDMI0;
         }
         r->r[0] = 1; /* ABI version */
         r->r[1] = ws->cleanup_failed ? 3 : ws->output.failed ? 2 : ws->owner ? 1 : 0;
@@ -358,6 +364,10 @@ _kernel_oserror *module_swi(int reason, _kernel_swi_regs *r, void *pw)
             ws->monitor.status = SS_MONITOR_CHECKING;
         }
         r->r[0] = monitor_status(ws,pw);
+        if (r->r[0] == SS_MONITOR_MATCH_BOTH) {
+            r->r[0] = SS_MONITOR_NO_ROUTE;
+            r->r[4] = (int)SS_VIEWPORT_CONFIRM_HDMI0;
+        }
         r->r[1] = ws->owner;
         r->r[2] = (int)ws->monitor.width;
         r->r[3] = (int)ws->monitor.height;

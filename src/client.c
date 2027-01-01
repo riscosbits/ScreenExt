@@ -20,6 +20,8 @@ static int availability(int *owner,uint32_t request)
     if (_kernel_swi(swi, &r, &r) || r.r[0] < SS_MONITOR_CHECKING || r.r[0] > SS_MONITOR_BUSY)
         return SS_MONITOR_UNAVAILABLE;
     *owner = r.r[1];
+    if (r.r[0] == SS_MONITOR_NO_ROUTE && (uint32_t)r.r[4] == SS_VIEWPORT_CONFIRM_HDMI0)
+        return SS_MONITOR_MATCH_BOTH;
     return r.r[0];
 }
 
@@ -45,14 +47,16 @@ static int open_display(SsClient *client, uint32_t options, unsigned width, unsi
     client->release = resolve("SecondScreen_Release");
     client->present = resolve("SecondScreen_Present");
     client->blank = resolve("SecondScreen_Blank");
-    if (options == SS_CLAIM_VIEWPORT || options == SS_CLAIM_SIZED_VIEWPORT) {
+    if (options == SS_VIEWPORT_CONFIRM_HDMI0 || options == SS_CLAIM_VIEWPORT ||
+        options == SS_CLAIM_SIZED_VIEWPORT) {
         client->viewport_step = resolve("SecondScreen_ViewportStep");
         if (!client->viewport_step)
             return 0;
     }
-    r.r[0] = (int)options;
+    r.r[0] = (int)(options == SS_VIEWPORT_CONFIRM_HDMI0 ? SS_CLAIM_SIZED_VIEWPORT : options);
     r.r[1] = (int)width;
     r.r[2] = (int)height;
+    r.r[3] = options == SS_VIEWPORT_CONFIRM_HDMI0 ? (int)SS_VIEWPORT_CONFIRM_HDMI0 : 0;
     if (!client->claim || !client->release || !client->present || !client->blank ||
         _kernel_swi(client->claim, &r, &r))
         return 0;
@@ -88,6 +92,11 @@ int ss_client_open_viewport(SsClient *client)
 int ss_client_open_sized_viewport(SsClient *client, unsigned width, unsigned height)
 {
     return open_display(client, SS_CLAIM_SIZED_VIEWPORT, width, height);
+}
+
+int ss_client_open_confirmed_viewport(SsClient *client, unsigned width, unsigned height)
+{
+    return open_display(client, SS_VIEWPORT_CONFIRM_HDMI0, width, height);
 }
 int ss_client_present(const SsClient *client, const SsSurface *surface)
 {

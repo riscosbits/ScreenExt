@@ -1,5 +1,28 @@
-ScreenExt 0.5.11 installation guide
+ScreenExt 0.5.12 installation guide
 ===================================
+
+Changes in 0.5.12
+-----------------
+
+ScreenExt can now extend the desktop when both monitors report the
+same identity. Earlier versions could report that HDMI1 was unavailable
+even with both monitors connected and switched on.
+
+When both active monitors match, ScreenExt asks you to confirm which
+socket carries the desktop. Trace the cable from the monitor showing
+the RISC OS desktop to the Pi. Click OK only if it goes to HDMI0 and
+the second monitor is on HDMI1. If unsure, click Cancel. The desktop
+will stay on one screen. A rainbow alone cannot identify the socket.
+
+The confirmation applies only to this attempt. If the Pi can tell the
+monitors apart, ScreenExt can start without asking, even with two
+monitors of the same model. ROM compatibility is unchanged.
+
+Before upgrading, stop the extension and choose Quit. Back up
+!ScreenExt and !Boot.Choices.Boot.PreDesk.!!!ScrnExt outside !Boot.
+Keep a way to access the boot disc if the desktop cannot start.
+Follow the Install steps below, including running Install inside
+the new app and restarting normally.
 
 Changes in 0.5.11
 -----------------
@@ -8,15 +31,6 @@ Install now replaces an existing !!!ScrnExt loader in PreDesk.
 Previously, copying the new app and running Install could leave
 the old loader active. This could prevent a compatible ROM from
 being recognised after restart.
-
-Run Install inside the new !ScreenExt, even if you already have
-0.5.10. You do not need to delete the old loader first. After
-restarting, check that the first line of StartupLog inside the
-installed app reads 'ScreenExt 0.5.11'. See 'Install' below.
-
-Before upgrading, stop the extension and choose Quit. Back up
-!ScreenExt and !Boot.Choices.Boot.PreDesk.!!!ScrnExt outside !Boot.
-Keep a way to access the boot disc if the desktop cannot start.
 
 Changes in 0.5.10
 -----------------
@@ -123,6 +137,9 @@ colours before starting the extension.
 Hardware checks
 ---------------
 
+A Pi 4 user with two identical monitors confirmed that the monitor
+check introduced in 0.5.12 resolved their HDMI1 startup problem.
+
 On a Pi 4B running RISC OS 5.31, the revised installer replaced a
 0.5.9 PreDesk loader with the copy in the 0.5.10 app. Both patched
 modules loaded after a normal restart. The desktop extended from
@@ -164,10 +181,10 @@ Install
 
 4. Restart normally from the RISC OS desktop. The ScreenExt icon
    should appear between Display Manager and Task Manager. Choose Info
-   from its menu to check the version is 0.5.11.
+   from its menu to check the version is 0.5.12.
 
 5. Open StartupLog inside the installed !ScreenExt. The first line
-   should read 'ScreenExt 0.5.11'. Look for the following lines too.
+   should read 'ScreenExt 0.5.12'. Look for the following lines too.
    The addresses after the first two will vary.
 
        Patched BCMVideo active at &...
@@ -176,7 +193,9 @@ Install
 
    If the last line is missing, see 'If the startup modules do not
    load' below. Otherwise, select the icon to extend the desktop.
-   Select it again to release HDMI1.
+   If prompted, check the desktop monitor is connected to HDMI0
+   before clicking OK. Click Cancel if unsure. Once extended, select
+   the icon again to release HDMI1.
 
 Use Menu and then Choices to choose the extension direction, desktop
 resolution, HDMI1 colour order and iconbar layout. The default iconbar
@@ -258,6 +277,18 @@ To remove ScreenExt, stop the extension and choose Quit. Move the
 app out of Boot.Tasks and remove !!!ScrnExt from
 PreDesk. Restart normally to return to the stock modules. Saved
 choices remain available if you install ScreenExt again.
+
+If HDMI1 is unavailable
+-----------------------
+
+Check that both displays were on when the Pi started and that
+max_framebuffers=2 is set in config.txt. Stop ScreenTwo mirroring
+and SimplPres Presenter Mode before trying again.
+
+If the problem continues, save ExtLog before selecting the icon
+again. Availability 9 means both active monitors matched the desktop
+identity. Include ExtLog and StartupLog, both monitor models and
+whether the confirmation appeared when reporting a problem.
 
 If the startup modules do not load
 ----------------------------------

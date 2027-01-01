@@ -34,6 +34,8 @@ static uint32_t notify_callback_code[6];
 static int notify_freed;
 static uint32_t expected_capture;
 static int tv, tv_connected, tv_duplicate, tv_wrong_primary, tv_wait, tv_close_fails;
+static int tv_single, tv_primary_off, tv_bad_edid, tv_spaced, tv_reverse;
+static unsigned tv_primary_serial, tv_other_serial;
 static uint32_t tv_port, tv_width = MODE_WIDTH;
 static int tv_mode_test;
 static const char panel_name[] = "Primary", audience_name[] = "Audience";
@@ -43,7 +45,7 @@ static _kernel_oserror unavailable = {1, "No TV-service reply"};
 static void make_edid(uint8_t *data, int audience)
 {
     const char *vendor = audience ? audience_vendor : panel_vendor;
-    const char *name = audience ? audience_name : panel_name;
+    const char *name = audience ? audience_name : tv_spaced ? "Same panel" : panel_name;
     unsigned sum = 0, i;
     unsigned id = ((unsigned)(vendor[0] - '@') << 10) |
                   ((unsigned)(vendor[1] - '@') << 5) | (unsigned)(vendor[2] - '@');
@@ -51,12 +53,13 @@ static void make_edid(uint8_t *data, int audience)
     memset(data + 1, 255, 6);
     data[8] = (uint8_t)(id >> 8);
     data[9] = (uint8_t)id;
+    data[12] = tv_primary_serial;
     data[57] = 0xfc;
     memcpy(data + 59, name, strlen(name));
     data[59 + strlen(name)] = '\n';
     for (i = 0; i < 127; ++i)
         sum += data[i];
-    data[127] = (uint8_t)(0u - sum);
+    data[127] = (uint8_t)(0u - sum + tv_bad_edid);
 }
 
 extern void ss_dma_copy(void *destination, const void *source, size_t bytes);
@@ -113,8 +116,8 @@ _kernel_oserror *ss_test_swi(int number, _kernel_swi_regs *input, _kernel_swi_re
         switch (words[2]) {
         case SS_BOARD_REVISION: words[5] = 0xc03112; break;
         case SS_FIRMWARE_REVISION: words[5] = 0x65e07795; break;
-        case SS_DISPLAY_COUNT: words[5] = 2; break;
-        case SS_DISPLAY_ID: words[5] = words[5] ? SS_HDMI0 : SS_HDMI1; break;
+        case SS_DISPLAY_COUNT: words[5] = tv_single ? 1 : 2; break;
+        case SS_DISPLAY_ID: words[5] = (words[5] ^ tv_reverse) ? SS_HDMI0 : SS_HDMI1; break;
         case 0x00030020:
             assert(tv && words[3] == 136 && words[5] == 0 && !words[39]);
             words[4] = 0x80000088u;
@@ -229,7 +232,7 @@ _kernel_oserror *ss_test_swi(int number, _kernel_swi_regs *input, _kernel_swi_re
             if (tv_wait)
                 return &unavailable;
             if (last_command == 23) {
-                words[0] = words[1] = tv_port == SS_HDMI1 && !tv_connected ? 1 : 8;
+                words[0] = words[1] = (tv_port == SS_HDMI1 ? !tv_connected : tv_primary_off) ? 1 : 8;
                 words[2] = tv_width;
                 words[3] = MODE_HEIGHT;
                 words[4] = 60;
@@ -237,7 +240,8 @@ _kernel_oserror *ss_test_swi(int number, _kernel_swi_regs *input, _kernel_swi_re
             } else {
                 int audience = tv_port == SS_HDMI1 && !tv_duplicate;
                 strcpy((char *)words, audience ? audience_vendor : panel_vendor);
-                strcpy((char *)words + 4, audience ? audience_name : panel_name);
+                strcpy((char *)words + 4, audience ? audience_name : tv_spaced ? "Same_panel" : panel_name);
+                words[5] = tv_port == SS_HDMI0 ? tv_primary_serial : tv_other_serial;
                 output->r[2] = 24;
             }
             break;
@@ -319,7 +323,8 @@ static int monitor_check(SsMonitor *monitor, uint32_t now)
     ss_monitor_poll(monitor, monitor, now, 0);
     ss_monitor_poll(monitor, monitor, now + 15, 0);
     ss_monitor_poll(monitor, monitor, now + 30, 0);
-    return ss_monitor_poll(monitor, monitor, now + 45, 0);
+    ss_monitor_poll(monitor, monitor, now + 45, 0);
+    return ss_monitor_poll(monitor, monitor, now + 60, 0);
 }
 
 static void validate_monitor(void)
@@ -331,7 +336,7 @@ static void validate_monitor(void)
     assert(monitor_check(&monitor, 200) == SS_MONITOR_READY);
     assert(monitor.width == MODE_WIDTH && monitor.height == MODE_HEIGHT && monitor.refresh_hz == 60);
     tv_duplicate = 1;
-    assert(monitor_check(&monitor, 400) == SS_MONITOR_NO_ROUTE);
+    assert(monitor_check(&monitor, 400) == SS_MONITOR_MATCH_BOTH);
     tv_duplicate = 0;
     tv_wrong_primary = 1;
     assert(monitor_check(&monitor, 600) == SS_MONITOR_NO_ROUTE);
@@ -349,6 +354,29 @@ static void validate_monitor(void)
     assert(monitor_check(&monitor, 1700) == SS_MONITOR_DISCONNECTED);
     assert(ss_monitor_close(&monitor) && !monitor.service && !monitor.instance);
     puts("TV-service hotplug, EDID routing, resolution limits and timeout recovery passed");
+
+    tv_connected = tv_duplicate = tv_reverse = tv_spaced = 1;
+    tv_primary_serial = tv_other_serial = 42;
+    assert(monitor_check(&monitor, 1900) == SS_MONITOR_MATCH_BOTH);
+    tv_other_serial = 43;
+    assert(monitor_check(&monitor, 2100) == SS_MONITOR_READY);
+    tv_other_serial = 0;
+    assert(monitor_check(&monitor, 2300) == SS_MONITOR_MATCH_BOTH);
+    tv_primary_off = 1;
+    assert(monitor_check(&monitor, 2500) == SS_MONITOR_NO_ROUTE);
+    tv_primary_off = 0;
+    tv_single = 1;
+    assert(monitor_check(&monitor, 2700) == SS_MONITOR_NO_ROUTE);
+    tv_single = 0;
+    tv_bad_edid = 1;
+    assert(monitor_check(&monitor, 2900) == SS_MONITOR_NO_ROUTE);
+    tv_bad_edid = 0;
+    tv_wrong_primary = 1;
+    assert(monitor_check(&monitor, 3100) == SS_MONITOR_NO_ROUTE);
+    tv_wrong_primary = tv_spaced = tv_reverse = 0;
+    tv_primary_serial = tv_other_serial = 0;
+    assert(ss_monitor_close(&monitor));
+    puts("Identical display detection, distinct serials, active HDMI0 and invalid EDID guards passed");
 
     {
         SsHdmiMode mode = {1280, 720, 50};

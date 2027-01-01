@@ -162,7 +162,11 @@ static int edid_matches(const uint8_t edid[128],const uint8_t identity[24])
         for (length = 0; length < 13 && name[length] != '\n' && name[length]; ++length) {}
         while (length && name[length-1] == ' ')
             --length;
-        return length && !memcmp(name, identity+4, length) &&
+        /* The TV service can spell an EDID space as an underscore. */
+        for (size_t j = 0; j < length; ++j)
+            if (name[j] != identity[4+j] && !(name[j] == ' ' && identity[4+j] == '_'))
+                return 0;
+        return length &&
                (identity[4+length] == 0 || identity[4+length] == '\n' || identity[4+length] == ' ');
     }
     return serial && serial == device_serial;
@@ -237,7 +241,8 @@ int ss_monitor_poll(SsMonitor *monitor,void *private_word,uint32_t now,int confi
             return monitor->status;
         goto fail;
     }
-    if (monitor->phase == 1 || (monitor->phase == 2 && confirmed_hdmi0)) {
+    if (monitor->phase == 1 || (monitor->phase == 2 && confirmed_hdmi0) ||
+        monitor->phase == 4) {
         if (r.r[2] < 20)
             goto fail;
         state = reply[0] | reply[1];
@@ -245,6 +250,8 @@ int ss_monitor_poll(SsMonitor *monitor,void *private_word,uint32_t now,int confi
             return monitor_result(monitor, monitor->phase == 1 ? SS_MONITOR_DISCONNECTED : SS_MONITOR_NO_ROUTE, now);
         if (!(state & HDMI_ACTIVE) || !reply[2] || !reply[3])
             return monitor_result(monitor, SS_MONITOR_UNAVAILABLE, now);
+        if (monitor->phase == 4)
+            return monitor_result(monitor, SS_MONITOR_MATCH_BOTH, now);
         if (monitor->phase == 2)
             return monitor_result(monitor, SS_MONITOR_READY, now);
         if (reply[2] > 2560 || reply[3] > 1440)
@@ -262,11 +269,22 @@ int ss_monitor_poll(SsMonitor *monitor,void *private_word,uint32_t now,int confi
             goto fail;
     } else {
         uint8_t edid[128];
-        int verified = r.r[2] == sizeof(monitor->hdmi0) &&
-                       valid_identity(monitor->hdmi0) && valid_identity((const uint8_t *)reply) &&
-                       primary_edid(edid) && edid_matches(edid,monitor->hdmi0) &&
-                       !edid_matches(edid,(const uint8_t *)reply);
-        return monitor_result(monitor, verified ? SS_MONITOR_READY : SS_MONITOR_NO_ROUTE, now);
+        SsProbe probe;
+        if (r.r[2] != sizeof(monitor->hdmi0) || !valid_identity(monitor->hdmi0) ||
+            !valid_identity((const uint8_t *)reply) || !primary_edid(edid) ||
+            !edid_matches(edid, monitor->hdmi0))
+            return monitor_result(monitor, SS_MONITOR_NO_ROUTE, now);
+        if (!edid_matches(edid, (const uint8_t *)reply))
+            return monitor_result(monitor, SS_MONITOR_READY, now);
+
+        /* The firmware's enumeration order does not identify the primary.
+           Require both physical ports and active signals before asking. */
+        ss_native_probe(&probe);
+        if (!ss_probe_has_hdmi_pair(&probe))
+            return monitor_result(monitor, SS_MONITOR_NO_ROUTE, now);
+        monitor->status = SS_MONITOR_CHECKING;
+        if (!tv_request(monitor, TV_DISPLAY_STATE, SS_HDMI0, 4, now))
+            goto fail;
     }
     return monitor->status;
 fail:

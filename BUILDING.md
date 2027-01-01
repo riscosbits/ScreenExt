@@ -27,7 +27,7 @@ The packager checks the build and test receipts, then writes `build/package/!Scr
 Create the downloadable ZIP from the checked package.
 
 ```sh
-python tools/build_screenext.py zip build/package build/ScreenExt-0.5.11.zip --date 2026-12-31
+python tools/build_screenext.py zip build/package build/ScreenExt-0.5.12.zip --date 2027-01-01
 ```
 
 The ZIP stores native filenames and Acorn filetype metadata. Its
@@ -57,7 +57,13 @@ hook. It never runs the loader or changes the active boot sequence.
 
 Run `python tests/loader_trial.py /path/to/rpcemu/hostfs` with the local stock module samples named in the script. In an isolated RPCEmu session, run `BASIC -quit HostFS::HostFS.$.TrialCheck`. Check `TrialLog` for 63 passing checks. The harness uses RAM copies of the ROM modules and simulated board replies. It does not install either patch.
 
+## Monitor checks
+
+The native firmware mock tests in `tests/marker_test.c` cover matching identities, distinct serial numbers, invalid EDID data, disconnected outputs and both HDMI enumeration orders. Only the ScreenExt desktop can request a confirmed viewport when both active monitors match. Older clients still receive the usual unavailable result.
+
 ## Hardware validation
+
+A Pi 4 user confirmed that the 0.5.12 monitor detection change worked with their two identical monitors before release. That test used the trial build. The release uses the same monitor logic and the same SecondScreen 0.20 module.
 
 The installer shipped in 0.5.11 replaced an existing 0.5.9 PreDesk hook on a physical Pi 4B running 5.31. The test used a 0.5.10 app with the revised Install file. The installed hook matched the app loader byte for byte before and after a normal restart. Both RAM patches loaded, the pointer crossed between displays, HDMI1 readback matched, and stopping restored the 1920 × 1080 desktop.
 

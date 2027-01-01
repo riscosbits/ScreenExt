@@ -2,7 +2,7 @@
 20 root$="<Boot$ToBeTasks>.!ScreenExt.":log%=0:stage%=0
 30 ON ERROR PROCrecover(REPORT$):QUIT
 40 log%=OPENOUT(root$+"StartupLog"):IF log%=0 THEN QUIT
-45 PROCline("ScreenExt 0.5.11")
+45 PROCline("ScreenExt 0.5.12")
 50 SYS "Wimp_ReadSysInfo",0 TO tasks%
 60 IF tasks%<>0 THEN ERROR 201,"ScreenExt startup must run before desktop tasks"
 70 stockVideo%=FNmodule("BCMVideo"):stockWimp%=FNmodule("WindowManager")

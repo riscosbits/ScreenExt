@@ -1,5 +1,5 @@
 title-string: SecondScreen
-help-string: SecondScreen 0.19
+help-string: SecondScreen 0.20
 initialisation-code: module_init
 finalisation-code: module_final
 service-call-handler: module_service 0x46 0x53

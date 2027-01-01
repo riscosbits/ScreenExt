@@ -21,6 +21,7 @@ int ss_client_open(SsClient *client);
 int ss_client_open_checked(SsClient *client);
 int ss_client_open_viewport(SsClient *client);
 int ss_client_open_sized_viewport(SsClient *client, unsigned width, unsigned height);
+int ss_client_open_confirmed_viewport(SsClient *client, unsigned width, unsigned height);
 int ss_client_availability(int *owner);
 int ss_client_refresh_availability(int *owner);
 int ss_client_present(const SsClient *client, const SsSurface *surface);

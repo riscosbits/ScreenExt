@@ -106,6 +106,7 @@ def package(hostfs, destination):
         ("SSWide/ModeResult,ffd", b"PASS: MDF rate fallback"),
         ("BCMExt/PolicyTest,ffd", b"PASS"),
         ("SSExtOutput/CoreResult,ffd", b"SecondScreen core tests passed"),
+        ("SSExtOutput/MarkResult,ffd", b"Identical display detection, distinct serials, active HDMI0 and invalid EDID guards passed"),
         ("SSExtOutput/MarkResult,ffd", b"HDMI1 guard, DMA buffers, pixel readback, full-screen updates and cleanup passed"),
     )
     for path, expected in checks:

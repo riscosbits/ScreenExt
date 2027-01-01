@@ -366,7 +366,7 @@ static int ext_info(void)
     static const char title[] = "About this program";
     static const char *const labels[] = {"Name", "Purpose", "Author", "Version"};
     static const char *const values[] = {
-        "ScreenExt", "Extend the desktop to HDMI1", "ScreenExt project", "0.5.11 (31-Dec-2026)"
+        "ScreenExt", "Extend the desktop to HDMI1", "ScreenExt project", "0.5.12 (01-Jan-2027)"
     };
     int def[22] = {0};
     int window;
@@ -741,7 +741,17 @@ static PollResult poll_until(unsigned due)
     return poll_viewport(NULL, due, 1, NULL);
 }
 
-static int display_is_free(ScreenExt *app)
+static int confirm_primary(void)
+{
+    _kernel_oserror question = {0, "Both monitors match the desktop. Click OK only if the RISC OS desktop is on HDMI0 and the second screen is on HDMI1. If unsure, click Cancel."};
+    _kernel_swi_regs r = {{0}};
+    r.r[0] = (int)&question;
+    r.r[1] = 1 | 2 | 4 | 16 | 128; /* OK, Cancel (default), no error prefix or beep. */
+    r.r[2] = (int)"ScreenExt";
+    return !_kernel_swi(WIMP_REPORT_ERROR, &r, &r) && r.r[1] == 1;
+}
+
+static int display_route(ScreenExt *app)
 {
     unsigned deadline = now() + 300;
     int owner = 0;
@@ -754,7 +764,11 @@ static int display_is_free(ScreenExt *app)
         state = ss_client_availability(&owner);
     }
     fprintf(log_file, "HDMI1 availability %d, owner &%08lx\n", state, (unsigned long)owner);
-    return !owner && state == SS_MONITOR_READY;
+    if (app && !owner && state == SS_MONITOR_MATCH_BOTH) {
+        fprintf(log_file, "Both active HDMI ports match the primary monitor identity.\n");
+        return state;
+    }
+    return !owner && state == SS_MONITOR_READY ? SS_MONITOR_READY : 0;
 }
 
 static const char *ext_load_output(const char *directory, int large_viewport)
@@ -769,7 +783,8 @@ static const char *ext_load_output(const char *directory, int large_viewport)
         if (_kernel_swi(status, &r, &r) || r.r[0] != 1 || r.r[1] != 0 || r.r[3])
             return "HDMI1 is in use. Stop screen mirroring or Presenter Mode first.";
         if ((uint32_t)r.r[4] == SS_CLAIM_SIZED_VIEWPORT && (uint32_t)r.r[5] == SS_STATUS_SIZED_SNAPSHOT &&
-            (!large_viewport || (uint32_t)r.r[6] == SS_STATUS_LARGE_VIEWPORT))
+            (!large_viewport || (uint32_t)r.r[6] == SS_STATUS_LARGE_VIEWPORT) &&
+            (uint32_t)r.r[7] == SS_VIEWPORT_CONFIRM_HDMI0)
             return NULL;
     } else if (!ss_module_supported()) {
         return "This Pi does not support the SecondScreen output.";
@@ -1139,6 +1154,7 @@ static int run_viewport(int argc, char **argv, ScreenExt *app)
     unsigned end, due, columns, source_x = 0, target_rows = FULL_ROWS;
     unsigned started = 0, copy_time = 0, present_time = 0, unchanged = 0;
     int changed_band_path = 0;
+    int route = SS_MONITOR_READY, declined = 0;
     unsigned capture_row = 0, frame_started = 0, first_present = 0, max_copy_step = 0, max_upload_step = 0;
     unsigned frame_gaps[16] = {0}, last_frame = 0, worst_gap = 0, warmup_gap = 0, timed_gaps = 0;
     const volatile uint32_t *notify_word = NULL;
@@ -1227,9 +1243,19 @@ static int run_viewport(int argc, char **argv, ScreenExt *app)
             app->failure = "HDMI1 could not be opened. Check that ScreenTwo mirroring or Presenter Mode is off.";
             goto finish;
         }
-        if (!display_is_free(app)) {
+        route = display_route(app);
+        if (!route) {
             app->failure = "HDMI1 is unavailable. Check the monitor connection and that no other task is using it.";
             goto finish;
+        }
+        if (route == SS_MONITOR_MATCH_BOTH) {
+            if (!confirm_primary()) {
+                declined = 1;
+                app->failure = NULL;
+                fprintf(log_file, "HDMI0 not confirmed. No display change requested.\n");
+                goto finish;
+            }
+            fprintf(log_file, "Desktop on HDMI0 confirmed for this extension only.\n");
         }
         if ((left || columns != FULL_COLUMNS) &&
             (!has_lab_module("BCMVideo", "snapshot direct choices") ||
@@ -1273,7 +1299,7 @@ static int run_viewport(int argc, char **argv, ScreenExt *app)
         rc = EXIT_SUCCESS;
         goto finish;
     }
-    if (!app && !display_is_free(NULL)) {
+    if (!app && !display_route(NULL)) {
         fprintf(log_file, "HDMI1 claim unavailable.\n");
         goto finish;
     }
@@ -1312,14 +1338,18 @@ static int run_viewport(int argc, char **argv, ScreenExt *app)
                 if (poll_until(due) != POLL_READY)
                     goto finish;
             } while ((int)(now() - due) < 0);
-            rc = display_is_free(NULL) ? EXIT_SUCCESS : EXIT_FAILURE;
+            rc = display_route(NULL) ? EXIT_SUCCESS : EXIT_FAILURE;
             goto finish;
         }
-        if (!display_is_free(app))
+        if (display_route(app) != route) {
+            fprintf(log_file, "HDMI routing changed during setup. Stopping before claim.\n");
             goto finish;
+        }
     }
     if (!(app ?
-          ss_client_open_sized_viewport(&client, columns, target_rows) :
+          (route == SS_MONITOR_MATCH_BOTH ?
+           ss_client_open_confirmed_viewport(&client, columns, target_rows) :
+           ss_client_open_sized_viewport(&client, columns, target_rows)) :
           banded ? ss_client_open_viewport(&client) : ss_client_open_checked(&client))) {
         fprintf(log_file, "HDMI1 claim unavailable.\n");
         goto finish;
@@ -1631,7 +1661,7 @@ finish:
     if (frames)
         fprintf(log_file, "%u %s-hand viewport frames submitted.\n", frames, left ? "left" : "right");
     if (log_file) {
-        fprintf(log_file, "Result %s.\n", rc == EXIT_SUCCESS ? "pass" : "failed");
+        fprintf(log_file, "Result %s.\n", declined ? "cancelled" : rc == EXIT_SUCCESS ? "pass" : "failed");
         fclose(log_file);
         log_file = NULL;
     }
@@ -1743,7 +1773,8 @@ static int run_screenext(char *directory)
                             ext_choice_reset(&app, app.selected);
                         again = !app.restore_failed;
                     }
-                    ext_error(app.failure);
+                    if (app.failure)
+                        ext_error(app.failure);
                 } else if (app.apply && !app.restore_failed) {
                     if (!app.trial_choices)
                         memcpy(previous, app.selected, sizeof(previous));
